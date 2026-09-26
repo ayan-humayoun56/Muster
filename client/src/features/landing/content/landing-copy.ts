@@ -14,9 +14,15 @@ export const LANDING_NAV = {
     { label: "For teams", href: "#for-teams" },
     { label: "Security", href: "#security" },
   ],
-  /** Authentication is not implemented, so there is no sign-in destination
-   *  to point at. The primary action leads to the closing call to action. */
-  primaryCta: { label: "Get started", href: "#get-started" },
+  /**
+   * The primary action goes to sign-in, not to a contact form.
+   *
+   * There is no self-service sign-up: accounts are created by an organization's
+   * administrator, so "Create an account" would be a button that cannot work. Sign-in
+   * is the one action a visitor can always complete, and it is where an invited user
+   * is trying to go in the first place.
+   */
+  primaryCta: { label: "Sign in", href: "/login" },
 } as const;
 
 export const HERO = {
@@ -24,7 +30,7 @@ export const HERO = {
   headline: "Run the day with clarity.",
   subheadline:
     "Muster brings attendance, daily work, tasks and performance into one workspace, so managers know what is happening without chasing updates.",
-  primaryCta: { label: "Get started", href: "#get-started" },
+  primaryCta: { label: "Get started", href: "/login" },
   secondaryCta: { label: "See how it works", href: "#how-it-works" },
   microcopy: "Built for clinics, agencies and growing operations teams.",
   previewCaption:
@@ -226,10 +232,18 @@ export const FINAL_CTA = {
   headline: "Your team is already doing the work.",
   subheadline: "Muster helps you see it clearly.",
   body: "Bring attendance, tasks, daily operations and performance visibility into one workspace.",
-  primaryCta: { label: "Get started", href: "#product" },
+  primaryCta: { label: "Sign in to Muster", href: "/login" },
   secondaryCta: { label: "See how Muster works", href: "#how-it-works" },
+  /**
+   * Honest about what a visitor can and cannot do here.
+   *
+   * Sign-in exists; self-service sign-up does not, because accounts are created by
+   * an organization's administrator. Saying so is what stops a visitor from
+   * concluding the product is invite-only and unreachable, and it is the reason the
+   * primary action is "Sign in" rather than "Create an account".
+   */
   status:
-    "Muster is in early access. Self-service sign-up is not open yet, and the product has no authentication flow at this stage.",
+    "Muster is in early access. Accounts are created by your organization administrator, so there is no self-service sign-up — if you have been invited, sign in with the address your organization registered for you.",
 } as const;
 
 export const FOOTER = {
@@ -247,8 +261,14 @@ export const FOOTER = {
     {
       title: "Company",
       links: [
-        { label: "About", href: "#product" },
-        { label: "Contact", href: "#get-started" },
+        /*
+         * Was "About" pointing at `#product`, which is the hero — the product
+         * overview, not a page about the company. There is no company page, so the
+         * link now names what it actually reaches: the section explaining the problem
+         * Muster exists to solve.
+         */
+        { label: "Why Muster", href: "#problem" },
+        { label: "Sign in", href: "/login" },
       ],
     },
     {
