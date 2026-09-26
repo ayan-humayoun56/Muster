@@ -1,0 +1,6 @@
+packages:
+  - client
+
+allowBuilds:
+  sharp: false
+  unrs-resolver: false

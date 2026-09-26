@@ -1,0 +1,424 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ==========================================================================
+   Muster design tokens
+
+   Brand colours are derived directly from branding/muster-logo.png:
+     navy  #0F2C4A   wordmark + mark
+     amber #F7A327   mark accent
+     paper #F9F9F5   logo background / page canvas
+
+   Amber is a decorative colour only. As text it measures 2.05:1 against the
+   page background, so it is never used for copy. Navy text on amber fills
+   measures 6.91:1 and is the approved pairing.
+   ========================================================================== */
+
+@theme {
+  /* --- Brand --------------------------------------------------------- */
+  --color-navy: #0f2c4a;
+  --color-navy-hover: #16395c;
+  --color-navy-deep: #0b1b2b;
+  --color-amber: #f7a327;
+  --color-amber-soft: #fdf1dc;
+  --color-paper: #f9f9f5;
+
+  /* --- Accent surfaces ------------------------------------------------ */
+  /* Light washes and stronger edges used to give cards colour and depth
+     without introducing new hues. Each is a tint of a colour already in the
+     palette, so the page stays on-brand rather than becoming colourful for
+     its own sake. Amber keeps its documented role: fill, wash and edge only,
+     never body copy on a light surface. */
+  --color-tint-amber: #fdf1dc; /* brand wash */
+  --color-tint-green: #e7f1ea; /* operational success, heavily diluted */
+  --color-tint-sky: #e7eef4; /* operational info, heavily diluted */
+  --color-tint-slate: #eef0f2; /* neutral, for visual rest */
+
+  --color-edge-amber: #e8b45f; /* amber edge, visible against paper */
+  --color-edge-green: #1f6f4a; /* status success */
+  --color-edge-sky: #1f5673; /* status info */
+  --color-edge-navy: #0f2c4a;
+
+  /* --- Typography ---------------------------------------------------- */
+  /* Fluid scale so the page fills the viewport at every width instead of
+     looking sparse on large screens and cramped on small ones.
+
+     Token names must not collide with a colour name. `text-secondary` used to
+     exist and silently resolved to `color: var(--secondary)` (a near-white
+     cream), making all secondary text invisible. Sizes are therefore named
+     small / meta, never secondary / muted.
+
+     Nothing in the system may render below 14px. `meta` is the floor and it
+     carries real content — status labels, timestamps, data values — so it is
+     a readable size rather than a decorative caption size.
+
+     display 40→64 · title 30→44 · section 24→32 · lead 18→22
+     body 18 · small 16 · meta 14. Weights stay 400/500. */
+  --text-display: clamp(2.5rem, 1.55rem + 3.8vw, 4rem);
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 500;
+
+  --text-title: clamp(1.875rem, 1.4rem + 1.9vw, 2.75rem);
+  --text-title--line-height: 1.14;
+  --text-title--letter-spacing: -0.022em;
+  --text-title--font-weight: 500;
+
+  --text-section: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  --text-section--line-height: 1.28;
+  --text-section--letter-spacing: -0.015em;
+  --text-section--font-weight: 500;
+
+  --text-lead: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+  --text-lead--line-height: 1.55;
+  --text-lead--font-weight: 400;
+
+  --text-body: 1.125rem;
+  --text-body--line-height: 1.55;
+  --text-body--font-weight: 400;
+
+  --text-small: 1rem;
+  --text-small--line-height: 1.45;
+  --text-small--font-weight: 400;
+
+  --text-meta: 0.875rem;
+  --text-meta--line-height: 1.35;
+  --text-meta--font-weight: 500;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
+
+  /* --- Radius: restrained. Pills are reserved for tags and primary CTAs. */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
+  --radius-4xl: 9999px;
+
+  /* --- Elevation: borders and spacing first, shadow only where it lifts. */
+  --shadow-raised: 0 1px 2px rgba(15, 44, 74, 0.04);
+  --shadow-overlay: 0 2px 8px rgba(15, 44, 74, 0.08);
+  --shadow-float: 0 12px 32px -8px rgba(15, 44, 74, 0.14),
+    0 2px 8px rgba(15, 44, 74, 0.06);
+  /* Hover state for lift-on-hover surfaces such as cards and mock frames. */
+  --shadow-lift: 0 22px 44px -12px rgba(15, 44, 74, 0.22),
+    0 4px 12px rgba(15, 44, 74, 0.08);
+
+  /* --- Motion: functional, fast, never decorative. -------------------- */
+  --ease-calm: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-rise: rise 0.5s var(--ease-calm) both;
+  --animate-fade: fade 0.4s var(--ease-calm) both;
+}
+
+/* Map semantic tokens onto the shadcn/ui variable contract so generated
+   components consume the same palette as the rest of the product. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Operational status colours.
+     These MUST be mapped here. The raw `--status-*` values live in `:root`
+     and `.dark`, but Tailwind only emits `text-status-*` / `bg-status-*`
+     utilities for keys registered under the `--color-*` namespace. Without
+     these four lines the utilities are silently never generated and every
+     status colour falls back to inherited foreground text. */
+  --color-status-success: var(--status-success);
+  --color-status-warning: var(--status-warning);
+  --color-status-danger: var(--status-danger);
+  --color-status-info: var(--status-info);
+}
+
+:root {
+  --radius: 0.5rem;
+
+  --background: #f9f9f5;
+  --foreground: #0b1b2b;
+
+  --card: #ffffff;
+  --card-foreground: #0b1b2b;
+
+  --popover: #ffffff;
+  --popover-foreground: #0b1b2b;
+
+  --primary: #0f2c4a;
+  --primary-foreground: #f9f9f5;
+
+  --secondary: #f1f1eb;
+  --secondary-foreground: #0b1b2b;
+
+  --muted: #f1f1eb;
+  --muted-foreground: #5a6068;
+
+  --accent: #fdf1dc;
+  --accent-foreground: #0b1b2b;
+
+  --destructive: #a32a20;
+
+  --border: #e3e3db;
+  --input: #d9d9cf;
+  --ring: #0f2c4a;
+
+  /* Operational status colours. Every status is also carried by an icon and
+     a text label, so colour is never the only signal. */
+  --status-success: #1f6f4a;
+  --status-warning: #9a6100;
+  --status-danger: #a32a20;
+  --status-info: #1f5673;
+
+  --chart-1: #0f2c4a;
+  --chart-2: #1f5673;
+  --chart-3: #f7a327;
+  --chart-4: #1f6f4a;
+  --chart-5: #5a6068;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0b1b2b;
+  --sidebar-primary: #0f2c4a;
+  --sidebar-primary-foreground: #f9f9f5;
+  --sidebar-accent: #f1f1eb;
+  --sidebar-accent-foreground: #0b1b2b;
+  --sidebar-border: #e3e3db;
+  --sidebar-ring: #0f2c4a;
+}
+
+.dark {
+  --background: #0b1b2b;
+  --foreground: #f9f9f5;
+
+  --card: #12263c;
+  --card-foreground: #f9f9f5;
+
+  --popover: #12263c;
+  --popover-foreground: #f9f9f5;
+
+  --primary: #f9f9f5;
+  --primary-foreground: #0b1b2b;
+
+  --secondary: #1a3350;
+  --secondary-foreground: #f9f9f5;
+
+  --muted: #1a3350;
+  --muted-foreground: #a8b0ba;
+
+  --accent: #2a2416;
+  --accent-foreground: #f7a327;
+
+  --destructive: #e57167;
+
+  --border: #24405f;
+  --input: #2c4a69;
+  --ring: #f7a327;
+
+  --status-success: #5fbf8f;
+  --status-warning: #e0a44a;
+  --status-danger: #e57167;
+  --status-info: #6ba8cc;
+
+  --sidebar: #0f2c4a;
+  --sidebar-foreground: #f9f9f5;
+  --sidebar-primary: #f9f9f5;
+  --sidebar-primary-foreground: #0b1b2b;
+  --sidebar-accent: #1a3350;
+  --sidebar-accent-foreground: #f9f9f5;
+  --sidebar-border: #24405f;
+  --sidebar-ring: #f7a327;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Slow pulse used only as a decorative accent on the security band. */
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+    /* Anchored sections must clear the sticky header. */
+    scroll-padding-top: 5.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* A visible, high-contrast focus indicator on every interactive element.
+     Never rely on a subtle colour shift alone. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+  }
+
+  /* Section rhythm: 8px-oriented scale, larger steps between major bands. */
+  section {
+    scroll-margin-top: 5.5rem;
+  }
+}
+
+@layer utilities {
+  /* Hairline divider that reads as structure rather than decoration. */
+  .rule {
+    @apply border-border;
+  }
+
+  /* Entrance transitions are CSS-only and switch off under reduced motion. */
+  .motion-rise {
+    animation: var(--animate-rise);
+  }
+
+  .motion-fade {
+    animation: var(--animate-fade);
+  }
+
+  /* Staggered page-load entrance. `both` holds the final visible state, and
+     the reduced-motion block collapses the duration, so these can never
+     leave content hidden. */
+  .rise-1 {
+    animation: var(--animate-rise);
+    animation-delay: 60ms;
+  }
+  .rise-2 {
+    animation: var(--animate-rise);
+    animation-delay: 140ms;
+  }
+  .rise-3 {
+    animation: var(--animate-rise);
+    animation-delay: 220ms;
+  }
+  .rise-4 {
+    animation: var(--animate-rise);
+    animation-delay: 300ms;
+  }
+  .rise-5 {
+    animation: var(--animate-rise);
+    animation-delay: 380ms;
+  }
+  .rise-6 {
+    animation: var(--animate-rise);
+    animation-delay: 460ms;
+  }
+
+  /* Scroll-triggered reveal states. The hidden state lives in
+     `[data-reveal="pending"]`, which is only ever set by the ScrollReveal
+     client component, so markup without JavaScript renders fully visible.
+     The transition is attached to the *shown* state so it starts on
+     intersection rather than at mount. */
+  [data-reveal="pending"] {
+    opacity: 0;
+    translate: 0 22px;
+  }
+
+  [data-reveal="shown"] {
+    opacity: 1;
+    translate: 0 0;
+    transition:
+      opacity 0.62s var(--ease-out),
+      translate 0.62s var(--ease-out);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  /* Slow pulse used only as a decorative accent on the security band. */
+  .pulse-soft {
+    animation: pulse-soft 3.2s var(--ease-calm) infinite;
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Hover lifts, icon scales and button presses are `transform` changes, not
+     transitions, so resetting `transition-duration` above does not stop
+     them. Tailwind v4 emits the independent `translate` / `rotate` / `scale`
+     properties for its transform utilities, so all four must be frozen.
+     No layout in this app depends on any of them, so this is safe. */
+  *,
+  *::before,
+  *::after {
+    transform: none !important;
+    translate: none !important;
+    rotate: none !important;
+    scale: none !important;
+  }
+}

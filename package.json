@@ -1,0 +1,17 @@
+{
+  "name": "muster",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Muster — Workforce Management & Performance Intelligence SaaS",
+  "packageManager": "pnpm@12.6.0",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter client dev",
+    "build": "pnpm --filter client build",
+    "start": "pnpm --filter client start",
+    "lint": "pnpm --filter client lint",
+    "typecheck": "pnpm --filter client typecheck"
+  }
+}

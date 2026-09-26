@@ -1,0 +1,20 @@
+# Normalize line endings to LF in the repository and check out LF on Linux/macOS.
+# Keeps diffs stable across contributor machines without reformatting file content.
+* text=auto eol=lf
+
+# Binary assets must never be line-ending normalized or diffed as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+
+# Lockfiles are generated and must keep their exact bytes.
+pnpm-lock.yaml -diff text eol=lf
+
+# Keep documentation diffs readable even on Windows checkouts.
+*.md text eol=lf
