@@ -39,6 +39,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     <AuthShell
       title="Sign in to Muster"
       description="Use the work email address your organization registered for you."
+      note={
+        <>
+          There is no self-service sign-up. Your account is created by an organization
+          administrator, so if you were invited, use the address they registered.
+        </>
+      }
       benefits={SIGN_IN_BENEFITS}
     >
       <LoginForm redirectTo={redirectTo} />

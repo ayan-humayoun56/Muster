@@ -41,12 +41,22 @@ export function AuthShell({
   title,
   description,
   children,
+  note,
   footer,
   benefits,
 }: {
   title: string;
   description: string;
   children: ReactNode;
+  /**
+   * A short reassurance shown under the form.
+   *
+   * This earns its space rather than filling it. The single most common reason
+   * someone cannot complete this screen is arriving without knowing that accounts
+   * are created by an administrator, and the alternative is a support conversation
+   * about a product that looks like it has registration.
+   */
+  note?: ReactNode;
   footer?: ReactNode;
   /**
    * Short assurances shown on the brand band. Each is a claim the product can
@@ -80,7 +90,14 @@ export function AuthShell({
 
           <BrandMark />
 
-          <div className="max-w-md">
+          {/*
+            `max-w-lg` rather than a narrower measure. The panel is half the
+            viewport, and at 1920 that left a 960px band holding a 448px column of
+            text floating in the middle of it. Widening the measure and the leading
+            below give the panel something to do at large sizes without adding
+            another element to it.
+          */}
+          <div className="max-w-lg">
             <p className="rise-1 text-meta text-paper/70">{siteConfig.tagline}</p>
             <p className="rise-2 mt-3 text-lead text-paper">
               Attendance, tasks, performance and workforce operations in one place.
@@ -91,13 +108,13 @@ export function AuthShell({
             </p>
 
             {benefits?.length ? (
-              <ul className="rise-4 mt-8 flex flex-col gap-3">
+              <ul className="rise-4 mt-9 flex flex-col gap-4">
                 {benefits.map(({ icon: Icon, text }) => (
                   <li key={text} className="flex items-start gap-3 text-small text-paper/80">
                     <Icon
                       aria-hidden="true"
                       strokeWidth={1.75}
-                      className="mt-0.5 size-4 shrink-0 text-amber"
+                      className="mt-0.5 size-5 shrink-0 text-amber"
                     />
                     <span>{text}</span>
                   </li>
@@ -112,7 +129,7 @@ export function AuthShell({
         </aside>
 
         <main className="flex items-center justify-center px-6 py-10 sm:px-10 lg:py-12">
-          <div className="flex w-full max-w-sm flex-col gap-8">
+          <div className="flex w-full max-w-md flex-col gap-6">
             {/*
               On a phone the brand band is hidden, so the wordmark is repeated
               here. Without it there is no way back to the marketing site from a
@@ -124,17 +141,29 @@ export function AuthShell({
 
             <div className="rise-1 flex flex-col gap-2 text-center lg:text-left">
               <h1 className="text-title text-balance text-foreground">{title}</h1>
-              <p className="text-small text-pretty text-muted-foreground">{description}</p>
+              {/*
+                `text-body` rather than `text-small`. The description is prose, not
+                chrome, and at 16px it read as an aside to a 44px heading on a wide
+                monitor. 18px is the scale's body size and keeps the pair in
+                proportion.
+              */}
+              <p className="text-body text-pretty text-muted-foreground">{description}</p>
             </div>
 
             <Card className="rise-2 shadow-overlay">
-              <CardContent className="flex flex-col gap-5 px-5 py-6 sm:px-6">
+              <CardContent className="flex flex-col gap-6 px-6 py-7 sm:px-7">
                 {children}
               </CardContent>
             </Card>
 
+            {note ? (
+              <div className="rise-3 rounded-lg bg-tint-slate px-4 py-3 text-small text-muted-foreground">
+                {note}
+              </div>
+            ) : null}
+
             {footer ? (
-              <div className="rise-3 text-center text-meta text-muted-foreground">
+              <div className="rise-3 text-center text-small text-muted-foreground">
                 {footer}
               </div>
             ) : null}

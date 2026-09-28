@@ -29,7 +29,15 @@ export function AuthSubmitButton({
   const { pending } = useFormStatus();
 
   return (
-    <Button type="submit" className="w-full" disabled={pending} aria-disabled={pending}>
+    <Button
+      type="submit"
+      // `text-body` (18px): this is the page's primary action and the one piece of
+      // text a person is guaranteed to read, so it sits a step above the form's
+      // 16px labels rather than matching them.
+      className="w-full text-body"
+      disabled={pending}
+      aria-disabled={pending}
+    >
       {pending ? (
         <>
           <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
