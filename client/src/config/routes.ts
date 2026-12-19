@@ -27,6 +27,29 @@ export const AUTH_ROUTES = {
   login: "/login",
   forgotPassword: "/forgot-password",
   resetPassword: "/reset-password",
+  /**
+   * Where an organization invitation sets the recipient's first password.
+   *
+   * The screen the reader ends up on. Reached by following the emailed link, which
+   * lands on {@link AUTH_ROUTES.activationLink} first — see that entry for why the
+   * two are separate routes.
+   */
+  activateAccount: "/activate-account",
+
+  /**
+   * The token-consuming endpoint the invitation email points at.
+   *
+   * A Route Handler rather than the page itself, for one reason: exchanging a
+   * `token_hash` for a session writes cookies, and a Server Component may not write
+   * cookies during a render. The handler performs the exchange, lands the session in
+   * httpOnly cookies, and redirects to the screen — which then finds a session
+   * already in place and renders the password form.
+   *
+   * It is a distinct URL from the screen so the token-bearing request is one that
+   * ends in a redirect. The screen is then always reached without a live token in
+   * the address bar, so a bookmarked or shared copy of it carries nothing usable.
+   */
+  activationLink: "/activate-account/link",
 } as const;
 
 /**
@@ -61,6 +84,20 @@ export const PROTECTED_ROUTES = {
   employees: "/people/employees",
   departments: "/people/departments",
 
+  /**
+   * The branches screen. **Not built yet** — there is no route for it.
+   *
+   * Declared anyway because the branch and department Server Actions revalidate it
+   * after a write, and naming a path inline at each call site is how two of them
+   * end up disagreeing. Revalidating a path with no page is harmless: it
+   * invalidates a cache key that nothing reads.
+   *
+   * It is deliberately absent from `visibleNavigation`, so no link is offered and a
+   * user cannot reach a 404. When the page is built, adding the nav item is the
+   * only remaining step.
+   */
+  branches: "/people/branches",
+
   /** Performance. */
   reviews: "/performance/reviews",
   reports: "/performance/reports",
@@ -76,6 +113,38 @@ export const PROTECTED_ROUTES = {
 
   /** Self-service. */
   profile: "/profile",
+} as const;
+
+/**
+ * Public onboarding.
+ *
+ * Separate from both {@link AUTH_ROUTES} and {@link PROTECTED_ROUTES} because it is
+ * genuinely public, and because that distinction has a consequence worth being
+ * explicit about.
+ *
+ * A visitor who already has a session may open this page, and the form will work —
+ * but it is not added to `AUTH_ROUTE_PATHS`, so the proxy does **not** bounce them.
+ * That omission is deliberate and load-bearing:
+ *
+ *  - The proxy runs on Server Action POSTs as well as on navigations. If this path
+ *    were an auth path, then the POST that finishes signup would be answered with a
+ *    redirect to the dashboard, because by then the action has written a session.
+ *    `useActionState` would never receive its result and the success screen would
+ *    never render. The person would be redirected and would never be told their
+ *    organization was created.
+ *
+ * Instead the *page* handles a signed-in visitor: it renders a short notice with a
+ * link into the workspace rather than a form. That is a better answer than a
+ * redirect anyway — somebody who reaches this page while signed in is usually
+ * looking for a way to create another organization, and silently throwing them
+ * somewhere else is less helpful than saying what is happening.
+ *
+ * The duplicate-suppression for that case is the unique auth email rather than a
+ * route rule: a second organization from the same address is refused by
+ * `auth.users`, and answered neutrally.
+ */
+export const ONBOARDING_ROUTES = {
+  createOrganization: "/organization/create",
 } as const;
 
 /**
@@ -137,7 +206,52 @@ export function accountRouteForStatus(status: string): AccountRoute {
 }
 
 export type AuthRoute = (typeof AUTH_ROUTES)[keyof typeof AUTH_ROUTES];
+export type OnboardingRoute = (typeof ONBOARDING_ROUTES)[keyof typeof ONBOARDING_ROUTES];
 export type ProtectedRoute = (typeof PROTECTED_ROUTES)[keyof typeof PROTECTED_ROUTES];
+
+/* -------------------------------------------------------------------------
+ * Routes built from an identifier
+ * ------------------------------------------------------------------------- */
+
+/**
+ * One employee's profile.
+ *
+ * Built by function rather than held as a constant because the identifier is a
+ * parameter. Two things follow from doing it this way instead of interpolating at
+ * each call site.
+ *
+ * The id is validated as a uuid *before* it is placed in a path. A record id
+ * reaching here came from a search result or a link, and this is the boundary where
+ * a value that is not an identifier is turned away — without it, `../../settings`
+ * as an id produces a path outside this section, and the application would follow
+ * it. That is not an open redirect to another origin, but it is the app navigating
+ * somewhere its author did not intend, which is the same class of mistake.
+ *
+ * The same function serves the list route's row link and the action's
+ * `revalidatePath`, so the two cannot name different URLs.
+ */
+export function employeeRoute(employeeId: string): string {
+  return `${PROTECTED_ROUTES.employees}/${assertUuid(employeeId)}`;
+}
+
+/** The edit form for one employee. */
+export function employeeEditRoute(employeeId: string): string {
+  return `${employeeRoute(employeeId)}/edit`;
+}
+
+/** The new-employee form. */
+export function employeeCreateRoute(): string {
+  return `${PROTECTED_ROUTES.employees}/new`;
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function assertUuid(value: string): string {
+  if (!UUID_PATTERN.test(value)) {
+    throw new Error("Route identifier is not a uuid.");
+  }
+  return value;
+}
 
 /** Every route that requires an authenticated session. */
 export const PROTECTED_ROUTE_PATHS: readonly string[] = Object.values(PROTECTED_ROUTES);

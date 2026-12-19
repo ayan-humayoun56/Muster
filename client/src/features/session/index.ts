@@ -13,6 +13,7 @@
 export {
   BLOCKED_EMPLOYEE_STATUSES,
   isActiveEmployment,
+  isWorkspaceContext,
   resolveDisplayName,
 } from "./types";
 export type {
@@ -20,6 +21,7 @@ export type {
   AuthenticatedBase,
   Employee,
   EmployeeStatus,
+  InactiveEmploymentContext,
   Membership,
   MembershipRecord,
   MissingEmployeeContext,
@@ -30,6 +32,7 @@ export type {
   SessionUser,
   SuspendedOrganizationContext,
   UnauthenticatedContext,
+  WorkspaceContext,
 } from "./types";
 
 export {
@@ -37,6 +40,7 @@ export {
   requireAllPermissions,
   requireAnyPermission,
   requireAppContext,
+  requireEmployee,
   requirePermission,
   requireRole,
   requireUser,

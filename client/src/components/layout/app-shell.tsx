@@ -1,9 +1,18 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { TriangleAlert } from "lucide-react";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppTopbar } from "@/components/layout/app-topbar";
 import { OrganizationSwitcher } from "@/components/layout/organization-switcher";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
+import { PROTECTED_ROUTES } from "@/config/routes";
 import { visibleNavigation } from "@/config/navigation";
+import { hasPermission } from "@/features/authorization";
 import type { AppContext } from "@/features/session";
 import { resolveDisplayName } from "@/features/session";
 
@@ -49,16 +58,22 @@ export function AppShell({
   unreadCount: number;
   children: ReactNode;
 }) {
-  // `visibleNavigation` takes the permission set rather than the context, so the
-  // shell does not have to narrow `context` before it can build navigation. A user
-  // with no employee record still holds permissions and still gets a usable shell.
-  const groups = visibleNavigation(context.permissions);
+  // `visibleNavigation` takes the permission set and the employee-record flag
+  // rather than the context, so the shell does not have to narrow `context` before
+  // it can build navigation. A user with no employee record still holds permissions
+  // and still gets a usable shell — with the self-scoped items withheld, because
+  // those are the pages that would redirect them straight back out.
+  const employee = "employee" in context ? context.employee : null;
+  const groups = visibleNavigation(context.permissions, employee !== null);
 
-  const displayName = resolveDisplayName(
-    context.user,
-    context.profile,
-    "employee" in context ? context.employee : null,
-  );
+  // Whether the notice below can offer the roster link. Asked of the permission set
+  // rather than of the role, so a role that later gains the capability — or loses
+  // it — changes this without touching the component.
+  const canCreateEmployeeRecords =
+    hasPermission(context.permissions, "employees.create") ||
+    hasPermission(context.permissions, "employees.update");
+
+  const displayName = resolveDisplayName(context.user, context.profile, employee);
 
   // A user awaiting a membership has no organization, and therefore nothing to
   // switch between. The absence is handled by the caller, which renders an
@@ -123,6 +138,55 @@ export function AppShell({
             unreadCount,
           }}
         />
+
+        {/*
+          The missing-employee notice.
+
+          `no_employee` is a legitimate workspace context, not an error, so nothing
+          refuses to load. But withholding the self-scoped navigation items is
+          invisible on its own: the pages simply are not in the sidebar, and a user
+          who does not know why will read it as a bug or as evidence they have been
+          given a reduced account. The notice says which record is missing and what
+          it affects, in the frame itself, so the reason travels with the shell
+          rather than being something to be rediscovered on `/account`.
+
+          A link is offered only to somebody who can actually create the record, for
+          the same reason the account screen checks — an HR administrator maintains
+          the roster, and an organization administrator is the first administrator
+          who has no record of their own. Both are offered it; a plain member is
+          told who to ask.
+        */}
+        {employee === null ? (
+          <div className="border-b border-border bg-muted/40 px-4 py-3 sm:px-6">
+            <div className="mx-auto w-full max-w-7xl">
+              <Alert>
+                <TriangleAlert aria-hidden="true" className="size-4" />
+                <AlertTitle>Your employee record is not set up</AlertTitle>
+                <AlertDescription>
+                  {canCreateEmployeeRecords ? (
+                    <>
+                      Anything about your own attendance, tasks, goals and
+                      performance has nothing to show until it exists.{" "}
+                      <Link
+                        href={PROTECTED_ROUTES.employees}
+                        className="font-medium text-foreground underline underline-offset-4"
+                      >
+                        Create it from Employees
+                      </Link>
+                      .
+                    </>
+                  ) : (
+                    <>
+                      Anything about your own attendance, tasks, goals and
+                      performance has nothing to show until it exists. Ask whoever
+                      maintains your organization&rsquo;s roster to create it.
+                    </>
+                  )}
+                </AlertDescription>
+              </Alert>
+            </div>
+          </div>
+        ) : null}
 
         {/*
           `main` owns the scroll container and the tab order, and carries the
