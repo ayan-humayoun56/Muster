@@ -480,6 +480,26 @@ Permissions
  ↓  
 Application
 
+### Entry paths
+
+There are two, and they converge on the same session and the same membership lookup above:
+
+| Entry | Path | Who |
+| --- | --- | --- |
+| Existing or invited member | `/login` | Holds a password; activation is an emailed link |
+| New customer | `/organization/create` | Creates their own organization and becomes its first `ORGANIZATION_ADMIN` |
+
+The second path is the only public write in the application. It requires a
+`SECURITY DEFINER` database function because the tenant it creates has no members yet, and no
+Row Level Security predicate over a membership could ever be true for a caller who is not a
+member. `EXECUTE` on that function is revoked from `PUBLIC`, `anon` and `authenticated`, and
+granted only to `service_role`, so it is unreachable from the browser's publishable key.
+
+The owner is created `ACTIVE`, not `INVITED`, and no `employees` row is written: an organization
+and a person are separate records, and the identity model below still holds.
+
+See [docs/auth.md](./auth.md) §2b.
+
 ---
 
 # **17\. User Identity Model**
