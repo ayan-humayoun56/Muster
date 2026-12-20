@@ -1,3 +1,5 @@
+import { AUTH_ROUTES, ONBOARDING_ROUTES } from "@/config/routes";
+
 /**
  * All landing page copy in one place.
  *
@@ -14,9 +16,19 @@ export const LANDING_NAV = {
     { label: "For teams", href: "#for-teams" },
     { label: "Security", href: "#security" },
   ],
-  /** Authentication is not implemented, so there is no sign-in destination
-   *  to point at. The primary action leads to the closing call to action. */
-  primaryCta: { label: "Get started", href: "#get-started" },
+  /**
+   * The primary action is self-service organization creation.
+   *
+   * This used to point at sign-in, on the reasoning that sign-in is the one action a
+   * visitor can always complete because there was no other. That reasoning was a
+   * description of a missing feature and it was treated as a fact: "Create an account"
+   * was left off the page because it would have been a button that could not work.
+   * Now that `/organization/create` exists, a visitor with no account has somewhere
+   * to go, and sending them to a login form is the wrong first impression — it says
+   * the product is invite-only and closes the door on the person who is trying to
+   * buy it.
+   */
+  primaryCta: { label: "Get started", href: ONBOARDING_ROUTES.createOrganization },
 } as const;
 
 export const HERO = {
@@ -24,8 +36,13 @@ export const HERO = {
   headline: "Run the day with clarity.",
   subheadline:
     "Muster brings attendance, daily work, tasks and performance into one workspace, so managers know what is happening without chasing updates.",
-  primaryCta: { label: "Get started", href: "#get-started" },
-  secondaryCta: { label: "See how it works", href: "#how-it-works" },
+  // The two paths a visitor can take, kept visibly distinct: a new customer creates
+  // an organization, an existing one signs in. The hero's primary action is creation
+  // because the visitor who lands on a marketing page is, nearly always, evaluating
+  // the product for the first time — and the previous arrangement sent them to a form
+  // they could not possibly complete.
+  primaryCta: { label: "Get started", href: ONBOARDING_ROUTES.createOrganization },
+  secondaryCta: { label: "Sign in", href: AUTH_ROUTES.login },
   microcopy: "Built for clinics, agencies and growing operations teams.",
   previewCaption:
     "Illustration of the Muster workspace using demonstration data.",
@@ -226,10 +243,21 @@ export const FINAL_CTA = {
   headline: "Your team is already doing the work.",
   subheadline: "Muster helps you see it clearly.",
   body: "Bring attendance, tasks, daily operations and performance visibility into one workspace.",
-  primaryCta: { label: "Get started", href: "#product" },
-  secondaryCta: { label: "See how Muster works", href: "#how-it-works" },
+  primaryCta: { label: "Create your organization", href: ONBOARDING_ROUTES.createOrganization },
+  secondaryCta: { label: "Sign in", href: AUTH_ROUTES.login },
+  /**
+   * Honest about who each path is for.
+   *
+   * This paragraph existed to explain that self-service sign-up did *not* exist, and
+   * that the only way in was to be invited by an administrator — which was true, and
+   * which made the product look closed to anyone who had not been invited. It is now
+   * the reverse: a new customer can create an organization and become its
+   * administrator, and an existing member signs in with the address their organization
+   * registered. Saying which is which is what stops a visitor landing on the wrong
+   * one of the two.
+   */
   status:
-    "Muster is in early access. Self-service sign-up is not open yet, and the product has no authentication flow at this stage.",
+    "Muster is in early access. New to Muster? Create your organization and become its administrator in a couple of steps. Already set up? Sign in with the work email your organization registered for you.",
 } as const;
 
 export const FOOTER = {
@@ -247,8 +275,15 @@ export const FOOTER = {
     {
       title: "Company",
       links: [
-        { label: "About", href: "#product" },
-        { label: "Contact", href: "#get-started" },
+        /*
+         * Was "About" pointing at `#product`, which is the hero — the product
+         * overview, not a page about the company. There is no company page, so the
+         * link now names what it actually reaches: the section explaining the problem
+         * Muster exists to solve.
+         */
+        { label: "Why Muster", href: "#problem" },
+        { label: "Get started", href: ONBOARDING_ROUTES.createOrganization },
+        { label: "Sign in", href: AUTH_ROUTES.login },
       ],
     },
     {

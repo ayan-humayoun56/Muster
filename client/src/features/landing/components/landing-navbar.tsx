@@ -49,8 +49,12 @@ export function LandingNavbar() {
         </nav>
 
         <div className="flex items-center gap-2">
+          {/*
+            `Link` because the CTA is a real route now. The section links above stay
+            anchors: `#fragment` is a document reference, not a path.
+          */}
           <Button asChild className="hidden md:inline-flex">
-            <a href={LANDING_NAV.primaryCta.href}>{LANDING_NAV.primaryCta.label}</a>
+            <Link href={LANDING_NAV.primaryCta.href}>{LANDING_NAV.primaryCta.label}</Link>
           </Button>
           <MobileNav links={LANDING_NAV.links} cta={LANDING_NAV.primaryCta} />
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { Menu, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -95,7 +96,13 @@ export function MobileNav({
               </li>
             ))}
           </ul>
-          <a
+          {/*
+            `Link` rather than `<a>`: the CTA now targets a real route, and an
+            anchor would discard the whole page and re-download the bundle to reach
+            it. The section links above stay anchors — `#fragment` is exactly what they
+            are, and handing one to the router would ask it to navigate to a path.
+          */}
+          <Link
             href={cta.href}
             onClick={() => setOpen(false)}
             className={cn(
@@ -105,7 +112,7 @@ export function MobileNav({
             )}
           >
             {cta.label}
-          </a>
+          </Link>
         </div>
       ) : null}
     </div>

@@ -1,6 +1,6 @@
 # **AI-Powered Workforce Management & Performance Intelligence Platform**
 
-**Working Product Name:** WorkPulse AI  
+**Working Product Name:** Muster  
 **Document Type:** Product Concept & Comprehensive Feature Specification  
 **Version:** 1.0  
 **Status:** Concept / Pre-MVP  
@@ -11,11 +11,11 @@
 
 # **1\. Executive Summary**
 
-WorkPulse AI is an **AI-powered workforce management and performance intelligence platform** designed to help organizations manage employees, attendance, tasks, goals, performance, HR records, and management workflows from a single centralized system.
+Muster AI is an **AI-powered workforce management and performance intelligence platform** designed to help organizations manage employees, attendance, tasks, goals, performance, HR records, and management workflows from a single centralized system.
 
 The platform addresses a common organizational problem: employee information and operational activity are often scattered across attendance registers, spreadsheets, WhatsApp conversations, task lists, HR files, and manager memory.
 
-WorkPulse brings these activities together.
+Muster brings these activities together.
 
 The system records:
 

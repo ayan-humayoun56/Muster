@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,14 @@ import { Container } from "./primitives";
 
 export function HeroSection() {
   return (
-    <section aria-labelledby="hero-heading" className="pt-14 pb-16 sm:pt-20 sm:pb-20 lg:pt-24 lg:pb-24">
+    // `id="product"` is the anchor the footer's "Overview" link targets. The hero is
+    // the page's product overview, so giving it that id makes the link honest — the
+    // alternative was a link labelled "Overview" pointing at nothing.
+    <section
+      id="product"
+      aria-labelledby="hero-heading"
+      className="pt-14 pb-16 sm:pt-20 sm:pb-20 lg:pt-24 lg:pb-24"
+    >
       <Container width="wide">
         <div className="flex flex-col gap-12 lg:flex-row lg:items-center lg:gap-16">
           {/* Copy */}
@@ -29,10 +37,10 @@ export function HeroSection() {
 
             <div className="rise-4 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button asChild size="lg">
-                <a href={HERO.primaryCta.href}>
+                <Link href={HERO.primaryCta.href}>
                   {HERO.primaryCta.label}
                   <ArrowRight aria-hidden="true" strokeWidth={2} className="size-4" />
-                </a>
+                </Link>
               </Button>
               <Button asChild size="lg" variant="outline">
                 <a href={HERO.secondaryCta.href}>{HERO.secondaryCta.label}</a>

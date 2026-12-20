@@ -12,6 +12,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import Link from "next/link";
+
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FINAL_CTA, TRUST, TRUST_LAYERS } from "../content/landing-copy";
@@ -228,10 +230,10 @@ export function FinalCta() {
 
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Button asChild size="lg" className="bg-primary-foreground text-navy hover:bg-primary-foreground/90">
-            <a href={FINAL_CTA.primaryCta.href}>
+            <Link href={FINAL_CTA.primaryCta.href}>
               {FINAL_CTA.primaryCta.label}
               <ArrowRight aria-hidden="true" strokeWidth={2} className="size-4" />
-            </a>
+            </Link>
           </Button>
           <Button
             asChild

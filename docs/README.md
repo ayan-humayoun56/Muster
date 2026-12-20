@@ -18,6 +18,10 @@ document wins — fix the implementation, or report the conflict rather than sil
 | --- | --- |
 | [Technical Requirements Document (TRD).md](./Technical%20Requirements%20Document%20(TRD).md) | Technology stack, data model, API approach, testing, security, deployment, phasing. |
 | [System Architecture Document.md](./System%20Architecture%20Document.md) | Layers, modules, data architecture, AI boundary, request flows, repository structure. |
+| [auth.md](./auth.md) | Implemented authentication: route surfaces, request path, sign-in, account activation, redirects, session states, organization selection, password policy. |
+| [permissions.md](./permissions.md) | Implemented roles and the permission matrix, the application/RLS distinction, per-module data scope, route guards, the role-change boundary. |
+| [employees.md](./employees.md) | Implemented workforce records and access: the four records, derived account state, provisioning, account removal, audit vocabulary. |
+| [Database Reference.md](./Database%20Reference.md) | Implemented schema, tenancy, authorization, indexes, seed, tests, types. |
 
 ## Design
 
