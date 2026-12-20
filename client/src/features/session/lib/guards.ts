@@ -12,7 +12,12 @@ import { hasAllPermissions, hasAnyPermission, hasPermission } from "@/features/a
 import type { Permission } from "@/features/authorization/lib/permissions";
 import type { AppRole } from "@/features/authorization/lib/roles";
 import { resolveAppContext } from "@/features/session/lib/context";
-import type { AppContext, ReadyContext } from "@/features/session/types";
+import type {
+  AppContext,
+  ReadyContext,
+  WorkspaceContext,
+} from "@/features/session/types";
+import { isWorkspaceContext } from "@/features/session/types";
 
 /**
  * The application context, resolved once per request.
@@ -48,20 +53,57 @@ export async function requireUser(): Promise<AppContext> {
 /**
  * A context that has reached the working application.
  *
- * Anything short of `ready` is redirected to the account screen for its status —
- * `pending_membership`, `organization_suspended` or `no_employee`. Those routes live
- * outside the protected layout, so the redirect leaves the guarded area entirely and
- * cannot come back through here. Redirecting to the dashboard instead would loop:
- * the dashboard is itself a page inside the layout that has to redirect, and neither
- * render would ever complete.
+ * Accepts `no_employee` as well as `ready`, because a membership is what grants
+ * access and an administrator who is not on the payroll has no employee record by
+ * design. Blocking that state here would make it impossible for the first
+ * organization administrator to reach the employee roster — the one screen that
+ * creates the record they are missing. Pages that are *about* the caller's own
+ * record use {@link requireEmployee} instead.
  *
- * Failing closed, in the sense that matters: a status this function does not
- * recognise is treated as not-ready rather than as usable.
+ * The statuses this function does redirect — `pending_membership`,
+ * `organization_suspended`, `employment_inactive` — are genuinely unusable, and
+ * they are sent to the account screen outside the protected layout. The redirect
+ * leaves the guarded area entirely, so it cannot re-enter through here; redirecting
+ * to the dashboard instead would loop, because the dashboard is itself a page
+ * inside the layout that has to redirect.
+ *
+ * Failing closed: `isWorkspaceContext` is a closed union check, so a status added
+ * later is treated as not-usable rather than as usable.
  */
-export async function requireAppContext(): Promise<ReadyContext> {
+export async function requireAppContext(): Promise<WorkspaceContext> {
   const context = await requireUser();
 
-  if (context.status !== "ready") {
+  if (!isWorkspaceContext(context)) {
+    redirect(accountRouteForStatus(context.status));
+  }
+
+  return context;
+}
+
+/**
+ * A context that also has the caller's own employee record.
+ *
+ * For the pages that can only mean something against a workforce record: own
+ * attendance, own tasks, own goals, own performance. Those pages have nothing to
+ * render without a record, and rendering them with `null` in place of an employee
+ * produces confident-looking screens about nobody.
+ *
+ * **Not** the profile page, which reads `user_profiles` rather than `employees` and
+ * stays on `requireAppContext`. Profile is a property of the account rather than of
+ * employment, so an administrator who is not on the payroll has a perfectly real
+ * profile — and sending them away from it would be the same mistake in miniature
+ * as refusing the application wholesale.
+ *
+ * A caller without a record is sent to the account screen, which explains the
+ * situation and — for someone who can administer the roster — offers the way to fix
+ * it. That destination is a different route, so the redirect terminates: this guard
+ * is called from pages inside the protected layout, and `/account` is not one of
+ * them.
+ */
+export async function requireEmployee(): Promise<ReadyContext> {
+  const context = await requireAppContext();
+
+  if (!("employee" in context)) {
     redirect(accountRouteForStatus(context.status));
   }
 
@@ -77,9 +119,15 @@ export async function requireAppContext(): Promise<ReadyContext> {
  * user's real session and the RLS policies apply to anything the action then
  * reads or writes.
  *
+ * Returns the workspace context rather than a ready one. Capability and
+ * employment are independent questions, and an administrator with no employee
+ * record of their own is exactly the person who most needs `members.manage` and
+ * `employees.create` — refusing them because of a missing row would leave the
+ * roster unmaintainable.
+ *
  * Fails closed. An unknown or absent context is denied rather than allowed.
  */
-export async function requirePermission(permission: Permission): Promise<ReadyContext> {
+export async function requirePermission(permission: Permission): Promise<WorkspaceContext> {
   const context = await requireAppContext();
 
   if (!hasPermission(context.permissions, permission)) {
@@ -92,7 +140,7 @@ export async function requirePermission(permission: Permission): Promise<ReadyCo
 /** Enforce several permissions at once, all of which must be held. */
 export async function requireAllPermissions(
   required: readonly Permission[],
-): Promise<ReadyContext> {
+): Promise<WorkspaceContext> {
   const context = await requireAppContext();
 
   if (!hasAllPermissions(context.permissions, required)) {
@@ -105,7 +153,7 @@ export async function requireAllPermissions(
 /** Enforce several permissions at once, at least one of which must be held. */
 export async function requireAnyPermission(
   required: readonly Permission[],
-): Promise<ReadyContext> {
+): Promise<WorkspaceContext> {
   const context = await requireAppContext();
 
   if (!hasAnyPermission(context.permissions, required)) {
@@ -123,7 +171,7 @@ export async function requireAnyPermission(
  * `requirePermission` for capability decisions: it survives a change to the role
  * matrix without needing to be updated in step.
  */
-export async function requireRole(allowed: readonly AppRole[]): Promise<ReadyContext> {
+export async function requireRole(allowed: readonly AppRole[]): Promise<WorkspaceContext> {
   const context = await requireAppContext();
 
   if (!allowed.includes(context.role)) {

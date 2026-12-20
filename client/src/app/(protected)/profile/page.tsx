@@ -10,6 +10,15 @@ export const metadata: Metadata = {
 /**
  * My profile.
  *
+ * ## Why this page does not require an employee record
+ *
+ * It is about the `user_profiles` row a person maintains about themselves, which
+ * exists for every auth user and is explicitly *not* the workforce record — the
+ * copy on the screen says so. An organization administrator who is not on the
+ * payroll has no employee row and still has a profile, so requiring one here would
+ * hide the one page that lets them set their own name from the people who most need
+ * it. Pages that read `employees` use `requireEmployee` instead.
+ *
  * ## Why the guard is here and not in the navigation
  *
  * The navigation decides whether a link is *offered*; this decides whether the page
@@ -17,10 +26,6 @@ export const metadata: Metadata = {
  * sent them, or guesses a URL reaches this check — which runs on the server with the
  * request's real session, so the database policies apply to whatever the module then
  * reads.
- *
- * The guard runs before any data is requested, so a denied page never issues the
- * query it would have needed. The user is sent to `/access-denied`, which names the
- * capability that was missing.
  *
  * ## Why the body is a placeholder
  *

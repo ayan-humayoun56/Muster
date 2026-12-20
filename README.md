@@ -113,8 +113,6 @@ supabase db reset         # apply migrations + seed data
 supabase migration new <name>
 ```
 
-The business schema is not implemented yet.
-
 ### Environment
 
 Copy the templates and fill in values locally. Real credentials are never committed.
@@ -124,10 +122,19 @@ cp client/.env.example client/.env.local
 cp backend/.env.example backend/.env
 ```
 
+`SUPABASE_SECRET_KEY` is required for organization creation (`/organization/create`) and is
+server-only. It must never be prefixed with `NEXT_PUBLIC_`. Without it that route returns a
+configuration error rather than attempting to provision anything.
+
 ### Tests
 
-No test runner is configured yet. Testing infrastructure will be added with the first feature
-that needs it, and the commands will be documented here at that point.
+```bash
+cd client && pnpm test        # Vitest, including the database-pg harness
+cd client && pnpm typecheck
+cd client && pnpm lint
+
+cd backend && supabase test db    # RLS and permission suite (needs the local stack)
+```
 
 ## Current state
 
@@ -138,14 +145,26 @@ that needs it, and the commands will be documented here at that point.
 - Public marketing landing page (`client/src/features/landing/`): responsive across mobile,
   tablet and desktop viewports, with accessible navigation, reduced-motion support, and
   SEO metadata, `robots.txt` and `sitemap.xml`.
+- Database schema and migrations (`backend/supabase/migrations/`): organizations, branches,
+  departments, employees, organization members, audit log, RLS policies, and helper functions.
+- Authentication (`client/src/features/auth/`): sign in, account activation, password recovery,
+  organization switching, and the signed-in-but-no-workspace states.
+- Self-service organization creation (`client/src/features/onboarding/`, Prompt 06.6): a public
+  two-step form, a single restricted `provision_organization_with_owner` RPC, compensation on
+  failure, and a real-data setup checklist on the dashboard.
+- A permission matrix (`client/src/features/authorization/`) enforced in application code and
+  mirrored by RLS.
 
 **Not yet implemented**
 
-Authentication, the database business schema and migrations, employees, attendance, tasks,
-dashboards, notifications, performance reviews, AI reporting, and email delivery. The
-`backend/supabase/` directories contain scaffolding only — no migrations have been written.
+Employee invitation, attendance, tasks, dashboards beyond the shell, notifications, performance
+reviews, AI reporting, and email delivery.
 
-No test runner is configured yet.
+**Deliberately not implemented**
+
+Public sign-up in the Supabase Auth API. `/organization/create` provisions the first identity
+server-side and sign-up stays disabled (`enable_signup = false`), so the publishable key cannot be
+used to create an account for an arbitrary email address. See [docs/auth.md](./docs/auth.md) §2b.
 
 See [AGENTS.md](./AGENTS.md) for the engineering contract that governs all work in this
 repository, and [docs/](./docs/README.md) for the product and technical specifications.

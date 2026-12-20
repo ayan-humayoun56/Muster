@@ -237,6 +237,62 @@ even a matrix mistake would not expose them.
 
 ## 8. Changing a role
 
+### The grant boundary
+
+Two rules govern who may hand out authority, and they are enforced at different layers because they
+are different questions.
+
+**Who may grant `ORGANIZATION_ADMIN`** is an application decision.
+`setEmployeeRoleAction` requires `members.manage` *and* `organization.manage`, and refuses to change
+a role when the acting user lacks `organization.manage`. `members.manage` is organization-admin
+only, so in practice the two agree — the second check is there so a future grant of
+`members.manage` to another role cannot silently become the ability to mint administrators.
+
+**Whether an organization keeps an administrator** is a database invariant.
+`private.guard_organization_admin_quorum()`, a `BEFORE UPDATE` trigger on `organization_members`,
+refuses any change that would leave an organization with no active `ORGANIZATION_ADMIN`, and refuses
+moving a membership between organizations.
+
+The Server Action checks the same thing and is the layer that *cannot* be sufficient on its own: it
+is a read followed by a write, so two administrators demoting each other in simultaneous requests
+would both see a second administrator and both commit.
+
+The trigger is necessary too, but it is **not sufficient by itself**, and the reason is worth being
+precise about, because a plausible comment claims otherwise. Moving the check into a trigger means
+it runs against the rows as the write is applied — but under READ COMMITTED, which is the default and
+which nothing here overrides, each of two concurrent transactions still counts the *other*
+administrator as remaining, because neither has committed when the other counts. The trigger alone
+would let both commit and the invariant would still be broken.
+
+So the guard also takes a row lock on the parent organization before counting. The second transaction
+blocks there until the first commits, and the count — a separate statement, so a fresh snapshot that
+includes the winner's change — then sees the truth and refuses. That ordering matters: taking the lock
+and counting in one statement would share a snapshot across the wait and could still read pre-wait
+state.
+
+The trigger is `SECURITY DEFINER` on purpose. A count taken under the caller's RLS would be filtered,
+would undercount, and would refuse legitimate changes — so the function reads the table as its owner.
+
+It is `BEFORE UPDATE` only: `DELETE` is how an organization is torn down and how the seed cleans up,
+and guarding those would make organizations undeletable in exchange for blocking a direct `DELETE`
+that no application role has reason to issue. That gap is recorded in the migration itself rather than
+left to be found.
+
+A new organization is created with its first administrator in the same transaction
+(`docs/auth.md` §2b). The quorum trigger is `BEFORE UPDATE` and does not fire on `INSERT`, so it does
+not obstruct provisioning — and it should not: at that moment the organization has one administrator
+and adding a second is not a demotion. Nothing in the trigger can strand a tenant, because the tenant
+does not exist before that insert.
+
+`PLATFORM_SUPER_ADMIN` is **not** tenant-assignable, and the reason is not the write being refused —
+an organization administrator may already insert a membership for any user id, so declining to name
+it `PLATFORM_SUPER_ADMIN` would stop nothing. The role string grants no power of its own:
+`is_platform_admin()` reads the `platform_admins` allowlist, and nothing else. This is asserted
+directly in `rls_policies.test.sql` rather than assumed, because a role that looks like a bypass and
+is not is exactly the kind of thing a future edit "simplifies" away.
+
+### Changing the matrix
+
 1. Edit `ROLE_PERMISSIONS`.
 2. Confirm the change against the RLS predicates. If the policies must change too, that is a new
    migration in `backend/supabase/migrations/` — never an edit to an applied one.
@@ -252,4 +308,6 @@ tests, and the disagreement appears as a person clicking a button that fails.
 `client/src/features/authorization/permissions.test.ts` (24 assertions) covers the matrix, the
 fail-closed paths, the two-factor platform rule, and the requirement that no role below org admin
 holds a compensation permission. `backend/supabase/tests/rls_policies.test.sql` covers the policies
-themselves — 46 assertions across tenant isolation and every exposed table.
+themselves — 154 assertions across tenant isolation, every exposed table, the admin quorum, the
+platform-role boundary, and the onboarding function's grants, validation, atomicity and employee
+separation.

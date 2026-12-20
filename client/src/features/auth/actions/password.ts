@@ -2,6 +2,7 @@
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AUTH_ROUTES } from "@/config/routes";
+import { getAppOrigin } from "@/lib/app-origin";
 import { classifyAuthError, toUserMessage } from "../lib/errors";
 import {
   type AuthActionState,
@@ -126,14 +127,8 @@ export async function resetPasswordAction(
 /**
  * The origin to build the recovery link from.
  *
- * `NEXT_PUBLIC_APP_URL` is a public variable by design, so reading it here
- * exposes nothing. It is declared rather than derived from the request host so the
- * link Supabase emails is built from configuration an operator controls, not from
- * whatever `Host` header a caller sent — a header-derived origin is how a reset
- * link ends up pointing at an attacker's domain.
+ * Lives in `@/lib/app-origin` rather than here because the activation Route Handler
+ * needs the identical value, and two copies of "where is this application" is two
+ * chances for the emailed link and the post-exchange redirect to disagree — which
+ * GoTrue's redirect allow-list would then reject, with no visible cause.
  */
-function getAppOrigin(): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL;
-  if (configured) return configured.replace(/\/$/, "");
-  return "http://localhost:3000";
-}

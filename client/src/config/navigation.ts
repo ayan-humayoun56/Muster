@@ -19,15 +19,23 @@ import { PROTECTED_ROUTES } from "./routes";
  * ## Hiding an item is not authorization
  *
  * This list decides what the interface offers. It grants nothing. Each protected
- * page independently calls `requirePermission`, and the database decides which
- * rows a query may return. A user who edits their way to a hidden link reaches a
- * server-side guard and then RLS — not this array.
+ * page independently calls a guard, and the database decides which rows a query may
+ * return. A user who edits their way to a hidden link reaches a server-side guard
+ * and then RLS — not this array.
  */
 export type NavigationItem = {
   label: string;
   href: string;
   /** Capabilities that reveal this item. Empty means always shown. */
   permissions: readonly Permission[];
+  /**
+   * Whether the item is about the caller's own employee record.
+   *
+   * Hidden when the caller has no such record. Declared per item rather than by a
+   * route convention, so a self-scoped page added later is not automatically visible
+   * to an account that cannot render it.
+   */
+  requiresEmployeeRecord?: boolean;
   /**
    * Short line shown under the label on the mobile drawer. Omitted where the
    * label is already self-explanatory.
@@ -53,18 +61,21 @@ export const NAVIGATION: readonly NavigationGroup[] = [
         label: "My tasks",
         href: PROTECTED_ROUTES.myTasks,
         permissions: [],
+        requiresEmployeeRecord: true,
         description: "Tasks assigned to you.",
       },
       {
         label: "Attendance",
         href: PROTECTED_ROUTES.myAttendance,
         permissions: [],
+        requiresEmployeeRecord: true,
         description: "Your own attendance record.",
       },
       {
         label: "Goals",
         href: PROTECTED_ROUTES.myGoals,
         permissions: [],
+        requiresEmployeeRecord: true,
         description: "Your goals and key results.",
       },
     ],
@@ -161,12 +172,29 @@ export function allNavigationItems(): NavigationItem[] {
  * A group with no visible items is dropped entirely rather than rendered as an
  * empty heading, which would imply there is something underneath it.
  */
+/**
+ * The groups and items a given account may see.
+ *
+ * Two independent filters, in this order.
+ *
+ * Permissions first, then the employee-record requirement. Order does not change
+ * the outcome — both are conjunctive — but reading it this way keeps each test
+ * answering one question, and keeps the reason a link is missing diagnosable.
+ *
+ * `hasEmployeeRecord` defaults to `true` so an existing caller that only knows
+ * about permissions keeps its current behaviour. The fail-open default is safe here
+ * because it is a *display* default and the pages behind these links call
+ * `requireEmployee` regardless — a wrong `true` costs a redirect, not access.
+ */
 export function visibleNavigation(
   granted: ReadonlySet<Permission> | null | undefined,
+  hasEmployeeRecord = true,
 ): NavigationGroup[] {
   return NAVIGATION.flatMap((group) => {
     const items = group.items.filter(
-      (item) => item.permissions.length === 0 || hasAnyPermission(granted, item.permissions),
+      (item) =>
+        (item.permissions.length === 0 || hasAnyPermission(granted, item.permissions)) &&
+        (!item.requiresEmployeeRecord || hasEmployeeRecord),
     );
     return items.length > 0 ? [{ ...group, items }] : [];
   });

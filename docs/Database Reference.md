@@ -72,10 +72,18 @@ Thirteen migrations, applied in filename order. Never edit an applied migration;
 | `20260115110000_rls_helpers.sql` | Authorization functions in the `private` schema. |
 | `20260115120000_rls_policies.sql` | Row level security and the policies. |
 | `20260115130000_grants.sql` | Table and default privileges. |
+| `20260115140000_organization_profile_and_logos.sql` | Organization description and locale, tenant-safe `departments.branch_id`, the `org-logos` bucket, `private.try_uuid`, and the append-only guard on `employee_employment_history`. |
+| `20260115150000_organization_admin_quorum.sql` | The `BEFORE UPDATE` guard keeping at least one active administrator per organization, and refusing to move a membership between organizations. |
 
 Order matters. Schema first, then helper functions, then policies, then grants — a policy cannot
 reference a function that does not exist yet, and a grant cannot be relied upon until the policy
 that enforces it is in place.
+
+`15140000` and `15150000` are both newer than that sequence and independent of it. `15150000`
+exists because the last-active-administrator rule was enforced only in the application, and an
+application check is a read followed by a write: two administrators demoting each other in
+simultaneous requests would both see a second administrator and both commit. Only a trigger is
+evaluated against the rows as the write is applied.
 
 ## **4.1 Applying the schema**
 
@@ -500,9 +508,9 @@ supabase test db
 
 `backend/supabase/tests/rls_policies.test.sql` is a pgTAP suite covering cross-tenant isolation,
 employee scope, the reporting tree, salary and audit visibility, self-approval attempts, append-only
-history, server-only write paths, and unauthenticated access. It uses a two-tenant fixture and
-re-runs each statement as `authenticated` and `anon` with a simulated JWT subject, exactly as
-PostgREST would.
+history, server-only write paths, the organization admin quorum, the platform-role boundary, and
+unauthenticated access. It uses a two-tenant fixture and re-runs each statement as `authenticated`
+and `anon` with a simulated JWT subject, exactly as PostgREST would.
 
 The suite uses `no_plan()` rather than a fixed count, because a stale plan silently stops testing
 anything instead of failing loudly.
@@ -512,12 +520,32 @@ read means *zero visible rows*. A test that only checked for an error would pass
 that leaks every row in the tenant. For writes, denial means no grant, an RLS violation, or zero
 affected rows.
 
+**Refusals are asserted by SQLSTATE, not by message.** `throws_ok(…, '23514', …)` rather than
+matching English text, because the wording of a constraint error has changed between Postgres
+versions and the code has not.
+
+**A test that passes for the wrong reason is worse than a failing one.** The platform-role assertion
+in this suite was, until the admin-quorum work, passing only because the acting administrator had
+accidentally been demoted by an earlier statement — so the refusal came from the insert policy rather
+than from anything to do with the role it claimed to test. Tests that share a mutable fixture are
+where that kind of thing hides, which is why every sequence that changes a role restores it before
+the next assertion.
+
 ---
 
 # **16\. Generated types**
 
 `backend/supabase/types/database.types.ts` describes every table, enum and foreign key as
 TypeScript. It is generated, never hand-edited, and must be regenerated after any schema change.
+
+**Status of the current file.** The `Update` shapes were brought into line with the migrations'
+actual nullability — columns declared without `not null`, and references declared
+`on delete set null`, are `T | null`. This was verified column-by-column against the migrations for
+the tables that changed. It was *not* produced by `supabase gen types` against a live project,
+because no project credentials are available in this environment, so a regeneration is still the
+authority and should be run before the next schema change. The failure this guards against is
+specific: an `Update` shape that omits `| null` makes a legitimate write a type error, and the
+workaround people reach for is `any`.
 
 The file was produced by reading the PostgreSQL catalog directly and rendering it in the shape
 `supabase gen types typescript` produces, because that CLI was not available in the environment

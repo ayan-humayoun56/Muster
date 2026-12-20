@@ -67,7 +67,7 @@ export type Database = {
         Update: {
           "id"?: string;
           "organization_id"?: string;
-          "employee_id"?: string;
+          "employee_id"?: string | null;
           "report_type"?: string;
           "period_start"?: string;
           "period_end"?: string;
@@ -75,15 +75,15 @@ export type Database = {
           "model"?: string;
           "input_hash"?: string;
           "status"?: Database['public']['Enums']['ai_run_status'];
-          "output_json"?: Json;
+          "output_json"?: Json | null;
           "output_schema_version"?: number;
-          "data_limitations"?: string;
-          "error_message"?: string;
-          "created_by"?: string;
-          "performance_report_id"?: string;
+          "data_limitations"?: string | null;
+          "error_message"?: string | null;
+          "created_by"?: string | null;
+          "performance_report_id"?: string | null;
           "created_at"?: string;
-          "started_at"?: string;
-          "completed_at"?: string;
+          "started_at"?: string | null;
+          "completed_at"?: string | null;
         }
         Relationships: [
           {
@@ -139,8 +139,8 @@ export type Database = {
         Update: {
           "id"?: string;
           "organization_id"?: string;
-          "user_id"?: string;
-          "ai_analysis_run_id"?: string;
+          "user_id"?: string | null;
+          "ai_analysis_run_id"?: string | null;
           "provider"?: string;
           "model"?: string;
           "request_type"?: string;
@@ -204,14 +204,14 @@ export type Database = {
           "id"?: string;
           "organization_id"?: string;
           "attendance_record_id"?: string;
-          "requested_by"?: string;
-          "approved_by"?: string;
+          "requested_by"?: string | null;
+          "approved_by"?: string | null;
           "original_data"?: Json;
           "corrected_data"?: Json;
           "reason"?: string;
           "status"?: Database['public']['Enums']['attendance_correction_status'];
           "created_at"?: string;
-          "approved_at"?: string;
+          "approved_at"?: string | null;
         }
         Relationships: [
           {
@@ -275,7 +275,7 @@ export type Database = {
           "event_timestamp"?: string;
           "source"?: Database['public']['Enums']['attendance_source'];
           "metadata"?: Json;
-          "created_by"?: string;
+          "created_by"?: string | null;
           "created_at"?: string;
         }
         Relationships: [
@@ -340,14 +340,14 @@ export type Database = {
           "organization_id"?: string;
           "employee_id"?: string;
           "attendance_date"?: string;
-          "check_in_at"?: string;
-          "check_out_at"?: string;
+          "check_in_at"?: string | null;
+          "check_out_at"?: string | null;
           "status"?: Database['public']['Enums']['attendance_status'];
           "late_minutes"?: number;
           "early_departure_minutes"?: number;
           "worked_minutes"?: number;
           "correction_status"?: Database['public']['Enums']['attendance_correction_status'];
-          "notes"?: string;
+          "notes"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -404,8 +404,8 @@ export type Database = {
         Update: {
           "id"?: string;
           "organization_id"?: string;
-          "branch_id"?: string;
-          "department_id"?: string;
+          "branch_id"?: string | null;
+          "department_id"?: string | null;
           "work_start_time"?: string;
           "work_end_time"?: string;
           "grace_period_minutes"?: number;
@@ -482,14 +482,14 @@ export type Database = {
         }
         Update: {
           "id"?: string;
-          "organization_id"?: string;
-          "actor_user_id"?: string;
-          "actor_role"?: Database['public']['Enums']['membership_role'];
+          "organization_id"?: string | null;
+          "actor_user_id"?: string | null;
+          "actor_role"?: Database['public']['Enums']['membership_role'] | null;
           "action"?: string;
           "entity_type"?: string;
-          "entity_id"?: string;
+          "entity_id"?: string | null;
           "metadata"?: Json;
-          "ai_analysis_run_id"?: string;
+          "ai_analysis_run_id"?: string | null;
           "created_at"?: string;
         }
         Relationships: [
@@ -547,11 +547,11 @@ export type Database = {
           "id"?: string;
           "organization_id"?: string;
           "name"?: string;
-          "code"?: string;
-          "address"?: string;
-          "city"?: string;
-          "country"?: string;
-          "timezone"?: string;
+          "code"?: string | null;
+          "address"?: string | null;
+          "city"?: string | null;
+          "country"?: string | null;
+          "timezone"?: string | null;
           "is_active"?: boolean;
           "created_at"?: string;
           "updated_at"?: string;
@@ -598,11 +598,11 @@ export type Database = {
           "organization_id"?: string;
           "employee_id"?: string;
           "name"?: string;
-          "issuing_body"?: string;
-          "issued_on"?: string;
-          "expires_on"?: string;
-          "credential_id"?: string;
-          "document_file_id"?: string;
+          "issuing_body"?: string | null;
+          "issued_on"?: string | null;
+          "expires_on"?: string | null;
+          "credential_id"?: string | null;
+          "document_file_id"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -658,22 +658,22 @@ export type Database = {
         Update: {
           "id"?: string;
           "organization_id"?: string;
-          "branch_id"?: string;
+          "branch_id"?: string | null;
           "name"?: string;
-          "code"?: string;
-          "description"?: string;
-          "manager_employee_id"?: string;
+          "code"?: string | null;
+          "description"?: string | null;
+          "manager_employee_id"?: string | null;
           "is_active"?: boolean;
           "created_at"?: string;
           "updated_at"?: string;
         }
         Relationships: [
           {
-            foreignKeyName: "departments_branch_id_fkey"
-            columns: ["branch_id"]
+            foreignKeyName: "departments_branch_fkey"
+            columns: ["organization_id", "branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
-            referencedColumns: ["id"]
+            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "departments_manager_fkey"
@@ -728,16 +728,16 @@ export type Database = {
           "id"?: string;
           "organization_id"?: string;
           "employee_id"?: string;
-          "branch_id"?: string;
-          "department_id"?: string;
-          "manager_employee_id"?: string;
-          "job_title"?: string;
+          "branch_id"?: string | null;
+          "department_id"?: string | null;
+          "manager_employee_id"?: string | null;
+          "job_title"?: string | null;
           "employment_status"?: Database['public']['Enums']['employee_status'];
           "event_type"?: Database['public']['Enums']['employment_history_event_type'];
           "effective_from"?: string;
-          "effective_to"?: string;
-          "reason"?: string;
-          "created_by"?: string;
+          "effective_to"?: string | null;
+          "reason"?: string | null;
+          "created_by"?: string | null;
           "created_at"?: string;
         }
         Relationships: [
@@ -819,9 +819,9 @@ export type Database = {
           "kpi_id"?: string;
           "period_start"?: string;
           "period_end"?: string;
-          "actual_value"?: number;
-          "progress_percentage"?: number;
-          "notes"?: string;
+          "actual_value"?: number | null;
+          "progress_percentage"?: number | null;
+          "notes"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -897,24 +897,24 @@ export type Database = {
         Update: {
           "id"?: string;
           "organization_id"?: string;
-          "user_id"?: string;
+          "user_id"?: string | null;
           "employee_number"?: string;
           "first_name"?: string;
           "last_name"?: string;
-          "display_name"?: string;
-          "email"?: string;
-          "phone"?: string;
-          "job_title"?: string;
-          "branch_id"?: string;
-          "department_id"?: string;
-          "manager_employee_id"?: string;
+          "display_name"?: string | null;
+          "email"?: string | null;
+          "phone"?: string | null;
+          "job_title"?: string | null;
+          "branch_id"?: string | null;
+          "department_id"?: string | null;
+          "manager_employee_id"?: string | null;
           "employment_status"?: Database['public']['Enums']['employee_status'];
           "hire_date"?: string;
-          "termination_date"?: string;
-          "avatar_url"?: string;
+          "termination_date"?: string | null;
+          "avatar_url"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
-          "deleted_at"?: string;
+          "deleted_at"?: string | null;
         }
         Relationships: [
           {
@@ -1044,15 +1044,15 @@ export type Database = {
         Update: {
           "id"?: string;
           "organization_id"?: string;
-          "uploaded_by"?: string;
-          "uploaded_by_employee_id"?: string;
+          "uploaded_by"?: string | null;
+          "uploaded_by_employee_id"?: string | null;
           "entity_type"?: string;
-          "entity_id"?: string;
+          "entity_id"?: string | null;
           "storage_bucket"?: string;
           "storage_path"?: string;
           "file_name"?: string;
-          "mime_type"?: string;
-          "file_size"?: number;
+          "mime_type"?: string | null;
+          "file_size"?: number | null;
           "created_at"?: string;
         }
         Relationships: [
@@ -1113,12 +1113,12 @@ export type Database = {
           "organization_id"?: string;
           "employee_id"?: string;
           "title"?: string;
-          "description"?: string;
+          "description"?: string | null;
           "start_date"?: string;
-          "end_date"?: string;
+          "end_date"?: string | null;
           "status"?: Database['public']['Enums']['goal_status'];
           "progress_percentage"?: number;
-          "created_by"?: string;
+          "created_by"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -1177,12 +1177,12 @@ export type Database = {
           "id"?: string;
           "organization_id"?: string;
           "name"?: string;
-          "description"?: string;
+          "description"?: string | null;
           "measurement_type"?: Database['public']['Enums']['kpi_measurement_type'];
-          "target_value"?: number;
-          "unit"?: string;
+          "target_value"?: number | null;
+          "unit"?: string | null;
           "is_active"?: boolean;
-          "created_by"?: string;
+          "created_by"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -1243,12 +1243,12 @@ export type Database = {
           "leave_type_id"?: string;
           "start_date"?: string;
           "end_date"?: string;
-          "reason"?: string;
+          "reason"?: string | null;
           "status"?: Database['public']['Enums']['leave_request_status'];
           "requested_at"?: string;
-          "reviewed_by"?: string;
-          "reviewed_at"?: string;
-          "review_comment"?: string;
+          "reviewed_by"?: string | null;
+          "reviewed_at"?: string | null;
+          "review_comment"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -1314,9 +1314,9 @@ export type Database = {
           "id"?: string;
           "organization_id"?: string;
           "name"?: string;
-          "code"?: string;
-          "description"?: string;
-          "annual_quota_days"?: number;
+          "code"?: string | null;
+          "description"?: string | null;
+          "annual_quota_days"?: number | null;
           "is_paid"?: boolean;
           "requires_approval"?: boolean;
           "is_active"?: boolean;
@@ -1411,11 +1411,11 @@ export type Database = {
           "recipient_user_id"?: string;
           "notification_type"?: Database['public']['Enums']['notification_type'];
           "title"?: string;
-          "body"?: string;
+          "body"?: string | null;
           "status"?: Database['public']['Enums']['notification_status'];
-          "action_url"?: string;
-          "idempotency_key"?: string;
-          "read_at"?: string;
+          "action_url"?: string | null;
+          "idempotency_key"?: string | null;
+          "read_at"?: string | null;
           "created_at"?: string;
         }
         Relationships: [
@@ -1489,6 +1489,8 @@ export type Database = {
           "logo_url": string | null;
           "timezone": string;
           "default_currency": string;
+          "description": string | null;
+          "locale": string | null;
           "created_at": string;
           "updated_at": string;
         }
@@ -1500,6 +1502,8 @@ export type Database = {
           "logo_url"?: string | null;
           "timezone"?: string;
           "default_currency"?: string;
+          "description"?: string | null;
+          "locale"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -1508,9 +1512,11 @@ export type Database = {
           "name"?: string;
           "slug"?: string;
           "status"?: Database['public']['Enums']['organization_status'];
-          "logo_url"?: string;
+          "logo_url"?: string | null;
           "timezone"?: string;
           "default_currency"?: string;
+          "description"?: string | null;
+          "locale"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -1572,9 +1578,9 @@ export type Database = {
           "areas_for_review"?: Json;
           "recommendations"?: Json;
           "data_limitations"?: string;
-          "ai_analysis_run_id"?: string;
-          "created_by"?: string;
-          "reviewed_by"?: string;
+          "ai_analysis_run_id"?: string | null;
+          "created_by"?: string | null;
+          "reviewed_by"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -1661,13 +1667,13 @@ export type Database = {
           "period_start"?: string;
           "period_end"?: string;
           "status"?: Database['public']['Enums']['performance_review_status'];
-          "summary"?: string;
-          "strengths"?: string;
-          "areas_for_improvement"?: string;
-          "manager_comments"?: string;
-          "employee_comments"?: string;
-          "submitted_at"?: string;
-          "finalized_at"?: string;
+          "summary"?: string | null;
+          "strengths"?: string | null;
+          "areas_for_improvement"?: string | null;
+          "manager_comments"?: string | null;
+          "employee_comments"?: string | null;
+          "submitted_at"?: string | null;
+          "finalized_at"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -1711,8 +1717,8 @@ export type Database = {
         Update: {
           "user_id"?: string;
           "created_at"?: string;
-          "created_by"?: string;
-          "note"?: string;
+          "created_by"?: string | null;
+          "note"?: string | null;
         }
         Relationships: [
           {
@@ -1764,13 +1770,13 @@ export type Database = {
           "id"?: string;
           "organization_id"?: string;
           "employee_id"?: string;
-          "previous_title"?: string;
+          "previous_title"?: string | null;
           "new_title"?: string;
-          "previous_department_id"?: string;
-          "new_department_id"?: string;
+          "previous_department_id"?: string | null;
+          "new_department_id"?: string | null;
           "effective_date"?: string;
-          "reason"?: string;
-          "created_by"?: string;
+          "reason"?: string | null;
+          "created_by"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -1846,9 +1852,9 @@ export type Database = {
           "salary_amount"?: number;
           "currency"?: string;
           "effective_from"?: string;
-          "effective_to"?: string;
-          "reason"?: string;
-          "created_by"?: string;
+          "effective_to"?: string | null;
+          "reason"?: string | null;
+          "created_by"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -1899,7 +1905,7 @@ export type Database = {
           "id"?: string;
           "organization_id"?: string;
           "task_id"?: string;
-          "actor_user_id"?: string;
+          "actor_user_id"?: string | null;
           "activity_type"?: Database['public']['Enums']['task_activity_type'];
           "metadata"?: Json;
           "created_at"?: string;
@@ -1952,7 +1958,7 @@ export type Database = {
           "organization_id"?: string;
           "task_id"?: string;
           "employee_id"?: string;
-          "assigned_by"?: string;
+          "assigned_by"?: string | null;
           "assigned_at"?: string;
           "created_at"?: string;
         }
@@ -2012,8 +2018,8 @@ export type Database = {
           "id"?: string;
           "organization_id"?: string;
           "task_id"?: string;
-          "author_employee_id"?: string;
-          "author_user_id"?: string;
+          "author_employee_id"?: string | null;
+          "author_user_id"?: string | null;
           "content"?: string;
           "created_at"?: string;
           "updated_at"?: string;
@@ -2176,11 +2182,11 @@ export type Database = {
           "task_id"?: string;
           "employee_id"?: string;
           "submitted_at"?: string;
-          "submission_note"?: string;
+          "submission_note"?: string | null;
           "status"?: Database['public']['Enums']['task_submission_status'];
-          "reviewed_by"?: string;
-          "reviewed_at"?: string;
-          "review_comment"?: string;
+          "reviewed_by"?: string | null;
+          "reviewed_at"?: string | null;
+          "review_comment"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -2260,19 +2266,19 @@ export type Database = {
           "id"?: string;
           "organization_id"?: string;
           "title"?: string;
-          "description"?: string;
+          "description"?: string | null;
           "priority"?: Database['public']['Enums']['task_priority'];
           "status"?: Database['public']['Enums']['task_status'];
           "frequency"?: Database['public']['Enums']['task_frequency'];
-          "start_date"?: string;
-          "due_date"?: string;
-          "created_by"?: string;
-          "created_by_employee_id"?: string;
-          "department_id"?: string;
-          "branch_id"?: string;
+          "start_date"?: string | null;
+          "due_date"?: string | null;
+          "created_by"?: string | null;
+          "created_by_employee_id"?: string | null;
+          "department_id"?: string | null;
+          "branch_id"?: string | null;
           "requires_approval"?: boolean;
-          "parent_task_id"?: string;
-          "completed_at"?: string;
+          "parent_task_id"?: string | null;
+          "completed_at"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -2357,13 +2363,13 @@ export type Database = {
           "organization_id"?: string;
           "employee_id"?: string;
           "title"?: string;
-          "provider"?: string;
-          "start_date"?: string;
-          "end_date"?: string;
+          "provider"?: string | null;
+          "start_date"?: string | null;
+          "end_date"?: string | null;
           "completion_status"?: string;
-          "score"?: number;
-          "certificate_file_id"?: string;
-          "notes"?: string;
+          "score"?: number | null;
+          "certificate_file_id"?: string | null;
+          "notes"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -2410,9 +2416,9 @@ export type Database = {
         }
         Update: {
           "id"?: string;
-          "full_name"?: string;
-          "avatar_url"?: string;
-          "phone"?: string;
+          "full_name"?: string | null;
+          "avatar_url"?: string | null;
+          "phone"?: string | null;
           "created_at"?: string;
           "updated_at"?: string;
         }
@@ -2431,7 +2437,30 @@ export type Database = {
       [_ in never]: never
     };
     Functions: {
-      [_ in never]: never
+      /**
+       * Self-service onboarding. Creates the organization, the owner profile, the
+       * owner membership as ACTIVE ORGANIZATION_ADMIN, and the ORGANIZATION_CREATED /
+       * FIRST_ADMIN_ASSIGNED audit rows in one transaction.
+       *
+       * Callable only by `service_role` — EXECUTE is revoked from PUBLIC, `anon` and
+       * `authenticated` in migration 016. It is the only privileged write path in
+       * the application, and it exists because the RLS policies cannot admit a
+       * tenant that has no members yet.
+       */
+      provision_organization_with_owner: {
+        Args: {
+          p_owner_user_id: string
+          p_organization_name: string
+          p_organization_slug: string
+          p_owner_full_name: string
+          p_timezone: string
+        }
+        Returns: {
+          name: string
+          organization_id: string
+          slug: string
+        }[]
+      }
     };
     Enums: {
             ai_run_status: 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'

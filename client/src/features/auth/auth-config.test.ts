@@ -97,18 +97,18 @@ describe("local GoTrue password policy", () => {
   });
 });
 
-describe("local GoTrue redirect allow-list", () => {
-  /**
-   * The origin the application actually uses.
-   *
-   * Duplicated rather than imported: `getAppOrigin` is a private function in a
-   * `"use server"` module, and importing it would pull the Supabase server client
-   * into a unit test. `127.0.0.1` and `localhost` are distinct origins to both the
-   * browser and the allow-list, which is the mistake this guards.
-   */
-  const APP_ORIGIN = "http://localhost:3000";
-  const RESET_PATH = "/reset-password";
+/**
+ * The origin the application actually uses.
+ *
+ * Duplicated rather than imported: `getAppOrigin` is a private function in a
+ * `"use server"` module, and importing it would pull the Supabase server client
+ * into a unit test. `127.0.0.1` and `localhost` are distinct origins to both the
+ * browser and the allow-list, which is the mistake this guards.
+ */
+const APP_ORIGIN = "http://localhost:3000";
+const RESET_PATH = "/reset-password";
 
+describe("local GoTrue redirect allow-list", () => {
   it("lists the password recovery destination", () => {
     // `resetPasswordForEmail` is called with `${origin}/reset-password`. If this is
     // not allow-listed, recovery silently produces a link that 400s on click — the
@@ -133,7 +133,113 @@ describe("local GoTrue sign-up", () => {
     // control; this makes it impossible to bypass by posting to the auth endpoint.
     expect(authValue("enable_signup")).toBe("false");
   });
+
+  it("agrees with itself across both switches", () => {
+    // `[auth] enable_signup` and `[auth.email] enable_signup` are two settings that
+    // can both be flipped, and GoTrue treats the master one as authoritative — so
+    // leaving the email one on is a loaded gun rather than a working configuration.
+    // The file invites an operator to flip the master temporarily for local
+    // testing, and with the email one still `true` that single edit would open
+    // public registration on a real project. Both must say the same thing.
+    const master = authValue("enable_signup");
+    const email = emailSectionValue("enable_signup");
+
+    expect(email, "the two enable_signup switches must not disagree").toBe(master);
+    expect(master).toBe("false");
+  });
 });
+
+describe("local GoTrue account invitation", () => {
+  const INVITE_PATH = "/activate-account/link";
+
+  it("lists the invitation destination", () => {
+    // The invite template links to `${SiteURL}/activate-account/link`. If that is
+    // not allow-listed, GoTrue refuses the link and every invitation a real
+    // deployment sends is dead on arrival — and the local wildcard hides it,
+    // because `localhost:3000/**` matches while the exact entry does not.
+    const allowed = redirectUrls();
+    const covers = (origin: string) =>
+      allowed.some((url) => url === `${origin}${INVITE_PATH}` || url === `${origin}/**`);
+
+    expect(covers(APP_ORIGIN)).toBe(true);
+  });
+
+  it("lists the screen the invitation lands on", () => {
+    // The handler redirects here after exchanging the token, and a Hostile redirect
+    // target outside the allow-list fails at the point of writing the session
+    // cookie — after the user has already followed the link they were sent.
+    const allowed = redirectUrls();
+    const covers = (origin: string) =>
+      allowed.some(
+        (url) => url === `${origin}/activate-account` || url === `${origin}/**`,
+      );
+
+    expect(covers(APP_ORIGIN)).toBe(true);
+  });
+
+  it("builds the link from the token hash rather than the default confirmation URL", () => {
+    // The default confirmation URL carries its credential in a URL fragment, which
+    // the server never receives. Handling it would mean shipping the token to the
+    // browser in JavaScript. The custom template builds the link from
+    // `{{ .TokenHash }}` so the exchange happens server-side, and this fails if the
+    // template is reverted to the default.
+    const source = readFileSync(configPath, "utf8");
+
+    expect(source).toContain("[auth.email.template.invite]");
+    expect(source).toMatch(/content_path\s*=\s*["'][^"']*templates\/invite\.html/);
+
+    const template = readFileSync(
+      fileURLToPath(
+        new URL("../../../../backend/supabase/templates/invite.html", import.meta.url),
+      ),
+      "utf8",
+    );
+
+    expect(template).toContain("{{ .TokenHash }}");
+    expect(template).toContain("{{ .Type }}");
+    expect(template).toContain(INVITE_PATH);
+
+    // The check is on the link, not the file: the template's own comment explains
+    // why the default placeholder is wrong, so its mere presence proves nothing. The
+    // assertion that matters is that no `href` anywhere resolves through it.
+    const hrefs = [...template.matchAll(/href="([^"]*)"/g)].map((m) => m[1] ?? "");
+    expect(hrefs.length).toBeGreaterThan(0);
+
+    for (const href of hrefs) {
+      expect(href).not.toContain("ConfirmationURL");
+      expect(href).not.toContain("#");
+      expect(href).toContain("token_hash={{ .TokenHash }}");
+      expect(href).toContain("type={{ .Type }}");
+    }
+  });
+
+  it("does not require a second email confirmation the person never asked for", () => {
+    // The invitation link is the confirmation. With `enable_confirmations` on, an
+    // activated account with a password still could not sign in, and the person has
+    // no UI to resolve it. Ownership of the mailbox is proven by receiving the
+    // token; which human is behind the mailbox is the organization's decision when
+    // it provisions the record.
+    expect(emailSectionValue("enable_confirmations")).toBe("false");
+  });
+});
+
+/** The `[auth.email]` table, which the master switch does not cover. */
+function emailSectionValue(key: string): string {
+  const source = readFileSync(configPath, "utf8");
+  const start = source.indexOf("\n[auth.email]\n");
+  if (start === -1) throw new Error("no [auth.email] table in config.toml");
+
+  const body = source.slice(start + "\n[auth.email]\n".length);
+  const end = body.search(/\n\[[a-z]/i);
+  const section = end === -1 ? body : body.slice(0, end);
+
+  // A commented-out key must not satisfy the lookup, so the line has to start with
+  // the key rather than a `#`.
+  const match = new RegExp(`^${key}\\s*=\\s*(.+)$`, "m").exec(section);
+  if (!match?.[1]) throw new Error(`no uncommented ${key} in [auth.email]`);
+
+  return match[1].trim().replace(/^["'](.*)["']$/, "$1");
+}
 
 /** The redirect allow-list, read from the config rather than hardcoded. */
 function redirectUrls(): string[] {

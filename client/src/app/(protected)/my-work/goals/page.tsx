@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { ModulePlaceholder } from "@/components/shared/module-placeholder";
-import { requireAppContext } from "@/features/session";
+import { requireEmployee } from "@/features/session";
 
 export const metadata: Metadata = {
   title: "My goals",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
  * measurement.
  */
 export default async function Page() {
-  await requireAppContext();
+  await requireEmployee();
 
   return (
     <ModulePlaceholder

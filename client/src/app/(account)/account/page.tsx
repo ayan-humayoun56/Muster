@@ -80,7 +80,17 @@ export default async function AccountPage() {
   // missing record from the very screen meant to create it. So the way back in is
   // offered only when the account actually holds the capability, and the way in is
   // never implied.
-  const canAdminister = hasPermission(context.permissions, "organization.manage");
+  // Gated on `employees.create`, not on `organization.manage`.
+  //
+  // The question this screen asks is "can this person create the missing record",
+  // and that is precisely what `employees.create` answers. Gating on
+  // `organization.manage` instead would tell an HR administrator — who maintains
+  // the roster as a matter of course — to go and ask somebody else to do the thing
+  // they are there to do. Two roles answer the question differently, and the honest
+  // gate is the one that means "creating records is your job".
+  const canCreateOwnRecord =
+    hasPermission(context.permissions, "employees.create") ||
+    hasPermission(context.permissions, "employees.update");
 
   return (
     <AccountStateScreen
@@ -88,7 +98,7 @@ export default async function AccountPage() {
       title="Your employee record is not set up"
       description={`You are a member of ${context.organization.name}, but there is no employee record for you yet, so anything about your own attendance, tasks, goals and performance has nothing to show.`}
     >
-      {canAdminister ? (
+      {canCreateOwnRecord ? (
         <p className="text-small text-muted-foreground">
           You can create it from{" "}
           <Link
@@ -101,8 +111,8 @@ export default async function AccountPage() {
         </p>
       ) : (
         <p className="text-small text-muted-foreground">
-          Ask your organization administrator to create it. They will need your name and
-          the branch you work in.
+          Ask whoever maintains your organization&rsquo;s roster to create it. They
+          will need your name and the branch you work in.
         </p>
       )}
     </AccountStateScreen>

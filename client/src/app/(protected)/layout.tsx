@@ -6,6 +6,7 @@ import { AUTH_ROUTES, PROTECTED_ROUTES, accountRouteForStatus } from "@/config/r
 import { ROLE_LABELS } from "@/features/authorization";
 import { getAppContext } from "@/features/session";
 import type { AppContext } from "@/features/session";
+import { isWorkspaceContext } from "@/features/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -19,14 +20,23 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  * organization is usable, so both are resolved here through the user's own session
  * and therefore through RLS.
  *
- * ## Why every incomplete state redirects away
+ * ## Which incomplete states redirect away
  *
- * Anything other than `ready` leaves the guarded area for its own account screen. The
- * alternative — returning the screen in place of `children` — would work for the
- * layout but break for the pages: `requireAppContext` has to send the same states
- * somewhere, and the only place it could send them from inside is the route doing the
- * redirecting. That is a loop. Redirecting *out* means the account screens are
+ * A suspended organization, a membership that is not active, and an employment
+ * record that has closed all leave the guarded area for their own account screen.
+ * The alternative — returning the screen in place of `children` — would work for the
+ * layout but break for the pages: the guards have to send the same states
+ * somewhere, and the only place it could send them from inside is the route doing
+ * the redirecting. That is a loop. Redirecting *out* means the account screens are
  * reachable, unrenderable-by-nothing, and cannot be re-entered through a guard.
+ *
+ * A missing *employee record* is deliberately not one of them. Membership grants
+ * access, not the employee row, so an administrator who is not on the payroll has
+ * none by design and still has to be able to use the product. `isWorkspaceContext`
+ * is the same predicate `requireAppContext` uses, so the layout and the guards can
+ * never disagree about who is allowed in — which is what previously made the first
+ * organization administrator's route to the employee roster a dead end: the layout
+ * redirected them out while the account screen told them to follow a link back in.
  *
  * ## No `service_role` in this file
  *
@@ -48,7 +58,7 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/">) {
     );
   }
 
-  if (context.status !== "ready") {
+  if (!isWorkspaceContext(context)) {
     redirect(accountRouteForStatus(context.status));
   }
 

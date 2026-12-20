@@ -9,7 +9,7 @@ import {
   HERO,
   LANDING_NAV,
 } from "@/features/landing/content/landing-copy";
-import { APP_ROUTES, AUTH_ROUTES, PROTECTED_ROUTES } from "@/config/routes";
+import { APP_ROUTES, AUTH_ROUTES, ONBOARDING_ROUTES, PROTECTED_ROUTES } from "@/config/routes";
 import { sanitizeRedirectTarget } from "@/config/redirect";
 
 /**
@@ -59,6 +59,7 @@ describe("landing page links", () => {
     const known = new Set<string>([
       APP_ROUTES.home,
       ...Object.values(AUTH_ROUTES),
+      ...Object.values(ONBOARDING_ROUTES),
       ...Object.values(PROTECTED_ROUTES),
     ]);
 
@@ -86,38 +87,66 @@ describe("landing page links", () => {
 });
 
 describe("the call to action", () => {
-  it("leads to sign-in from every position on the page", () => {
-    // A visitor has one job. Whatever they click — nav, hero, footer — they should
-    // end up at the same place, and it should be the place they can actually act.
-    expect(LANDING_NAV.primaryCta.href).toBe(AUTH_ROUTES.login);
-    expect(HERO.primaryCta.href).toBe(AUTH_ROUTES.login);
-    expect(FINAL_CTA.primaryCta.href).toBe(AUTH_ROUTES.login);
+  it("offers both ways in, and never conflates them", () => {
+    // There are two distinct visitors and two distinct destinations. A person
+    // arriving with a company name creates an organization; a person arriving with
+    // credentials they were given signs in. These tests previously asserted the
+    // opposite — that every primary action led to `/login` — on the grounds that
+    // self-service sign-up did not exist, so a "Create an account" button would have
+    // gone nowhere. That reasoning described a missing feature and was mistaken for a
+    // product fact; `/organization/create` exists now, and sending a new visitor to a
+    // login form says the product is invite-only.
+    expect(LANDING_NAV.primaryCta.href).toBe(ONBOARDING_ROUTES.createOrganization);
+    expect(HERO.primaryCta.href).toBe(ONBOARDING_ROUTES.createOrganization);
+    expect(FINAL_CTA.primaryCta.href).toBe(ONBOARDING_ROUTES.createOrganization);
+
+    // And the secondary action is the other path, everywhere it appears. A visitor
+    // who already has an account must not have to hunt for the link.
+    expect(HERO.secondaryCta.href).toBe(AUTH_ROUTES.login);
+    expect(FINAL_CTA.secondaryCta.href).toBe(AUTH_ROUTES.login);
   });
 
-  it("offers sign-in rather than sign-up", () => {
-    // There is no self-service registration: accounts are created by an
-    // administrator. A "Create an account" button would lead to a screen that cannot
-    // exist, and would tell visitors the product is unreachable.
-    for (const cta of [LANDING_NAV.primaryCta, HERO.primaryCta, FINAL_CTA.primaryCta]) {
-      expect(cta.label.toLowerCase()).not.toContain("sign up");
-      expect(cta.label.toLowerCase()).not.toContain("register");
-      expect(cta.label.toLowerCase()).not.toContain("create an account");
+  it("reaches every position on the page, so no call to action is a dead end", () => {
+    // Whatever they click — nav, hero, final, footer — they land somewhere they can
+    // act from. This is the invariant that survived the change above; the specific
+    // destination did not.
+    for (const link of ALL_LINKS) {
+      const actionable = isFragment(link.href) || isInternal(link.href);
+      expect(actionable, `${link.group} "${link.label}" goes nowhere`).toBe(true);
     }
+
+    // Both paths are offered from the page as a whole, not only from one position.
+    const hrefs = ALL_LINKS.map((link) => link.href);
+    expect(hrefs).toContain(ONBOARDING_ROUTES.createOrganization);
+    expect(hrefs).toContain(AUTH_ROUTES.login);
   });
 
-  it("keeps the secondary action on the page", () => {
-    // The secondary CTA is "see how it works". It must stay a fragment: someone who
-    // has not signed in yet is being given information, not a login form.
-    expect(isFragment(HERO.secondaryCta.href)).toBe(true);
-    expect(isFragment(FINAL_CTA.secondaryCta.href)).toBe(true);
+  it("keeps the two paths visually and verbally distinct", () => {
+    // The requirement is that a new customer and an existing member can tell which
+    // button is theirs. That is a property of the labels, not of the hrefs: two
+    // buttons to different routes with the same text would fail the visitor even
+    // though the links resolve.
+    const primary = LANDING_NAV.primaryCta.label.toLowerCase();
+    const secondary = HERO.secondaryCta.label.toLowerCase();
+
+    expect(primary).not.toBe(secondary);
+    expect(secondary).toContain("sign in");
+    expect(primary).not.toContain("sign in");
   });
 
-  it("states honestly that accounts are created by an administrator", () => {
-    // The reason the CTA says "Sign in". Without this line a visitor concludes the
-    // product is invite-only and there is no way in, which is exactly the wrong
-    // conclusion for someone who *has* been invited.
-    expect(FINAL_CTA.status.toLowerCase()).toContain("administrator");
-    expect(FINAL_CTA.status.toLowerCase()).toContain("sign in");
+  it("no longer tells visitors that signing up is impossible", () => {
+    // The previous wording — "there is no self-service sign-up", "accounts are
+    // created by your organization administrator" — was accurate when it was written
+    // and is now false. Left in place it is the most damaging kind of stale copy: it
+    // describes a closed door to a person standing in front of an open one.
+    const status = FINAL_CTA.status.toLowerCase();
+
+    expect(status).not.toContain("no self-service sign-up");
+    expect(status).not.toContain("there is no self-service");
+
+    // Both audiences are now named, because the page serves both.
+    expect(status).toContain("sign in");
+    expect(status).toContain("administrator");
   });
 
   it("is reachable again after a sign-in detour", () => {

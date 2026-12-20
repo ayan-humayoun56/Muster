@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
+import { ONBOARDING_ROUTES } from "@/config/routes";
 import { AuthShell, SIGN_IN_BENEFITS } from "@/features/auth/components/auth-shell";
 import { LoginForm } from "@/features/auth/components/login-form";
 
@@ -39,15 +42,36 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     <AuthShell
       title="Sign in to Muster"
       description="Use the work email address your organization registered for you."
-      note={
-        <>
-          There is no self-service sign-up. Your account is created by an organization
-          administrator, so if you were invited, use the address they registered.
-        </>
-      }
+      note="If your organization has invited you, sign in with the address they registered. You will be asked to create a password the first time."
       benefits={SIGN_IN_BENEFITS}
     >
       <LoginForm redirectTo={redirectTo} />
+
+      {/*
+        The two doors into Muster, side by side.
+
+        This is the requirement that this screen previously contradicted. It told a
+        visitor that "your account is provided by your organization", which is true
+        of an *invited* member and completely wrong of somebody standing at the front
+        door holding a company name and wondering how to start. With self-service
+        organization creation, both cases are real and both need a route out of this
+        page, so the alternative is stated here rather than left to be discovered.
+
+        A `<hr>` between the two sections rather than a heading: this is a secondary
+        path, and giving it a heading would claim the same weight as the form above
+        it. The separator is decorative, so it is `aria-hidden` and the two blocks
+        simply read as consecutive content.
+      */}
+      <div aria-hidden="true" className="h-px bg-border" />
+
+      <div className="flex flex-col items-center gap-2 text-center">
+        <p className="text-small text-muted-foreground">
+          Don&apos;t have a Muster organization yet?
+        </p>
+        <Button asChild variant="outline" className="w-full text-body">
+          <Link href={ONBOARDING_ROUTES.createOrganization}>Create your organization</Link>
+        </Button>
+      </div>
     </AuthShell>
   );
 }

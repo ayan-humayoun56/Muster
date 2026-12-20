@@ -23,6 +23,31 @@ export type AppContext =
   | MissingEmployeeContext
   | ReadyContext;
 
+/**
+ * A context that has reached the working application.
+ *
+ * ## Why a missing employee record is one of these
+ *
+ * Access in Muster is granted by a *membership*, not by an employee row. A first
+ * organization administrator, an owner who is not on the payroll, and a platform
+ * administrator operating across tenants all hold memberships and no employee
+ * record — and every one of them must be able to do their job.
+ *
+ * Treating "no employee record" as a failed authentication locks out exactly the
+ * people who set the organization up. Worse, the obvious recovery is a dead end:
+ * the account screen explains the missing record and links to the employee roster,
+ * while the protected layout redirects that same state back to the account screen,
+ * so the roster is unreachable and the explanation's remedy is the one link that
+ * cannot be followed.
+ *
+ * `requireEmployee` below is the other half. Pages that are *about* the caller's own
+ * workforce record — attendance, tasks, goals, performance — need an employee row and
+ * ask for one explicitly. Splitting the guard in two is what lets the administrator
+ * reach the roster to create their own record, and still keeps a page from rendering
+ * a person's own data when no record exists.
+ */
+export type WorkspaceContext = ReadyContext | MissingEmployeeContext;
+
 /** No valid session. The only state in which the login screen is appropriate. */
 export type UnauthenticatedContext = {
   status: "unauthenticated";
@@ -109,6 +134,10 @@ export type InactiveEmploymentContext = AuthenticatedBase & {
  * payroll, or an HR record created before the person ever signed in. Such a user
  * can still administer the organization, so the shell renders with administration
  * navigation and a banner rather than refusing to load.
+ *
+ * The membership is what grants access in this system. The employee row is a
+ * workforce record *inside* the tenant, and its absence says nothing about whether
+ * this person may use the product.
  */
 export type MissingEmployeeContext = AuthenticatedBase & {
   status: "no_employee";
@@ -125,6 +154,18 @@ export type ReadyContext = AuthenticatedBase & {
   role: AppRole;
   employee: Employee;
 };
+
+/**
+ * Whether a resolved context may render the application.
+ *
+ * The single place that decides it, so the protected layout, `requireAppContext` and
+ * anything added later cannot disagree. Duplicating the status list is how a fifth
+ * caller ends up redirecting a status the other four treat as usable, and the
+ * symptom is a redirect loop rather than an error.
+ */
+export function isWorkspaceContext(context: AppContext): context is WorkspaceContext {
+  return context.status === "ready" || context.status === "no_employee";
+}
 
 /** The signed-in identity. Deliberately excludes the access token. */
 export type SessionUser = {

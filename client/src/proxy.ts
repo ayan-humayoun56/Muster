@@ -50,7 +50,7 @@ export async function proxy(request: NextRequest) {
   // Someone already signed in has no use for the sign-in or reset screens. This
   // is the one place the proxy writes a path of its own choosing, so it uses the
   // constant rather than a request value.
-  if (isAuthPath(pathname) && isAuthenticated && !isPasswordRecoveryPath(pathname)) {
+  if (isAuthPath(pathname) && isAuthenticated && !isTokenLinkPath(pathname)) {
     return NextResponse.redirect(new URL(DEFAULT_AUTHENTICATED_ROUTE, request.url));
   }
 
@@ -58,14 +58,28 @@ export async function proxy(request: NextRequest) {
 }
 
 /**
- * Whether a path is the password-reset screen.
+ * Whether a path is reached from an emailed token link.
  *
- * A recovery link signs the user in *before* they have chosen a new password, so
- * the usual "already authenticated, go to the app" redirect would eject them
- * from the very screen the link exists to reach.
+ * Both the invitation and the recovery link establish a session *before* the
+ * recipient has chosen a password, so the usual "already authenticated, go to the
+ * app" redirect would eject them from the very screen the link exists to reach.
+ *
+ * `/activate-account/link` is the token-consuming endpoint and needs the exemption
+ * for a second reason: it establishes the session itself, and the redirect it
+ * performs lands on `/activate-account` with cookies already written. Bouncing
+ * either of them would break activation for a new organization member, and would
+ * send the organization's first administrator to a dashboard their account cannot
+ * yet render.
+ *
+ * Both are listed explicitly rather than matched by a prefix, so a future auth
+ * route that *should* bounce an authenticated visitor still does.
  */
-function isPasswordRecoveryPath(pathname: string): boolean {
-  return pathname === AUTH_ROUTES.resetPassword;
+function isTokenLinkPath(pathname: string): boolean {
+  return (
+    pathname === AUTH_ROUTES.resetPassword ||
+    pathname === AUTH_ROUTES.activateAccount ||
+    pathname === AUTH_ROUTES.activationLink
+  );
 }
 /**
  * Skip static assets.
